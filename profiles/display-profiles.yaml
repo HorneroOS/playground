@@ -1,0 +1,89 @@
+schema_version: hornero-display-profiles/v1
+baseline_profile: fhd
+profiles:
+  hd:
+    id: hd
+    label: HD 720p
+    width: 1280
+    height: 720
+    aspect_ratio: "16:9"
+    scale: 1.0
+    public_allowed: true
+    use_cases:
+      - public-playground-compact
+      - lightweight-repro
+      - low-bandwidth
+  fhd:
+    id: fhd
+    label: Full HD 1080p (Official Baseline)
+    width: 1920
+    height: 1080
+    aspect_ratio: "16:9"
+    scale: 1.0
+    public_allowed: true
+    use_cases:
+      - official-screenshots
+      - youtube-fhd
+      - website-preview
+      - public-playground
+  qhd:
+    id: qhd
+    label: QHD 1440p
+    width: 2560
+    height: 1440
+    aspect_ratio: "16:9"
+    scale: 1.0
+    public_allowed: false
+    use_cases:
+      - presenter-studio
+      - youtube-qhd
+      - high-dpi-walkthrough
+  uhd4k:
+    id: uhd4k
+    label: 4K UHD 2160p
+    width: 3840
+    height: 2160
+    aspect_ratio: "16:9"
+    scale: 1.0
+    public_allowed: false
+    use_cases:
+      - youtube-4k
+      - release-highlights-mastering
+  ultrawide:
+    id: ultrawide
+    label: UWQHD Ultrawide
+    width: 3440
+    height: 1440
+    aspect_ratio: "21:9"
+    scale: 1.0
+    public_allowed: false
+    use_cases:
+      - tiling-wm-showcase
+      - multi-pane-ide-demo
+  vertical:
+    id: vertical
+    label: Vertical 9:16
+    width: 1080
+    height: 1920
+    aspect_ratio: "9:16"
+    scale: 1.0
+    public_allowed: false
+    use_cases:
+      - social-vertical
+      - youtube-shorts
+      - reels
+  custom:
+    id: custom
+    label: Custom Viewport
+    width: 1920
+    height: 1080
+    aspect_ratio: custom
+    scale: 1.0
+    public_allowed: false
+    min_width: 640
+    max_width: 7680
+    min_height: 480
+    max_height: 4320
+    use_cases:
+      - presenter-custom-stage
+      - qa-edge-resolution

@@ -17,6 +17,7 @@
     </div>
 
     <div class="topbar-actions">
+      <span id="lifecycle-badge" class="badge badge-neutral">Requested / Idle</span>
       <span id="capability-badge" class="badge badge-neutral">Idle</span>
       <span id="ttl-countdown" class="countdown" aria-live="polite">--:--</span>
       <button id="theme-toggle" type="button" class="btn btn-ghost">Signal Day</button>
@@ -24,18 +25,42 @@
   </header>
 
   <main class="layout">
+    <section id="maintenance-banner" class="alert-banner alert-danger hidden" role="alert">
+      <strong>Playground Temporarily Unavailable:</strong> Public sessions are paused for maintenance by the administrator.
+      You can still boot HorneroOS locally using the <a href="https://github.com/HorneroOS/playground#local-vm-quickstarts">local VM launchers</a>.
+    </section>
+
+    <section id="mobile-notice" class="alert-banner alert-warn mobile-only" role="note">
+      <strong>Desktop Recommended:</strong> HorneroOS Playground streams a full desktop compositor. A hardware keyboard and mouse on desktop provide the best experience.
+    </section>
+
+    <section class="alert-banner alert-info" role="note">
+      <strong>Privacy Notice:</strong> This is a shared, ephemeral public sandbox. Do <strong>not</strong> sign into personal accounts or enter passwords, API keys, or sensitive credentials.
+    </section>
+
     <section class="panel controls-panel" aria-label="Session Controls">
-      <div class="field-group">
-        <label for="edition-select">Edition (Preview)</label>
-        <select id="edition-select">
-          <option value="desktop">Desktop (Hyprland / Niri + Quickshell)</option>
-          <option value="studio">Studio (Creator &amp; Audio Preview)</option>
-          <option value="gaming">Gaming (Proton &amp; Controller Preview)</option>
-        </select>
+      <div class="controls-grid">
+        <div class="field-group">
+          <label for="edition-select">Edition (Preview)</label>
+          <select id="edition-select">
+            <option value="desktop">Desktop (Hyprland / Niri + Quickshell)</option>
+            <option value="studio">Studio (Creator &amp; Audio Preview)</option>
+            <option value="gaming">Gaming (Proton &amp; Controller Preview)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="resolution-select">Display Resolution</label>
+          <select id="resolution-select">
+            <option value="fhd" selected>1080p Full HD (1920&times;1080)</option>
+            <option value="hd">720p Compact (1280&times;720)</option>
+          </select>
+        </div>
       </div>
 
       <div class="button-row">
         <button id="launch-btn" type="button" class="btn btn-primary">Launch Ephemeral VM</button>
+        <button id="reset-overlay-btn" type="button" class="btn btn-ghost" disabled>Reset VM</button>
         <button id="reset-btn" type="button" class="btn btn-danger" disabled>Disconnect &amp; Wipe</button>
       </div>
 
@@ -45,8 +70,12 @@
         <button id="clipboard-btn" type="button" class="btn btn-ghost" disabled>Clipboard: Sync</button>
       </div>
 
+      <div id="queue-banner" class="queue-banner hidden" role="status">
+        Waiting in queue — Position <strong id="queue-position">#1</strong>. Your VM will boot automatically when a slot frees.
+      </div>
+
       <div id="status-banner" class="status-banner" role="status">
-        Select an edition and launch an isolated CoW KVM session. Every session is wiped automatically when the TTL expires or you disconnect.
+        Select an edition and resolution to launch an isolated CoW KVM session (20 min TTL, 5 min idle timeout). Every session is wiped automatically when it ends.
       </div>
     </section>
 
@@ -71,7 +100,9 @@
           <h3>Session Provisioned</h3>
           <dl class="diag-grid">
             <dt>Session ID</dt><dd id="diag-session-id">-</dd>
+            <dt>Lifecycle State</dt><dd id="diag-state">-</dd>
             <dt>Edition</dt><dd id="diag-edition">-</dd>
+            <dt>Display Profile</dt><dd id="diag-resolution">-</dd>
             <dt>Backend</dt><dd id="diag-backend">-</dd>
             <dt>Stream Endpoint</dt><dd id="diag-stream-url">-</dd>
           </dl>

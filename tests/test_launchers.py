@@ -20,6 +20,8 @@ SHELL_SCRIPTS = [
     REPO_ROOT / "launchers/vmware/hornero-vmware-convert.sh",
     REPO_ROOT / "demo/apply-demo-overlay.sh",
     REPO_ROOT / "demo/hornero-presenter",
+    REPO_ROOT / "demo/fixtures/terminal-demos/hornero-tour.sh",
+    REPO_ROOT / "infra/bare-metal/deploy-bare-metal.sh",
     REPO_ROOT / "browser/streaming/webrtc/guest-stream-agent.sh",
     REPO_ROOT / "browser/streaming/novnc/start-wayvnc-bridge.sh",
 ]

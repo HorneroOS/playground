@@ -24,6 +24,7 @@ from hornero_playground.config import (
     OrchestratorConfig,
 )
 from hornero_playground.manager import OrchestratorError, SessionManager
+from hornero_playground.presenter import PresenterManager
 
 MAX_REQUEST_BODY_BYTES = 16 * 1024
 
@@ -92,8 +93,13 @@ class PlaygroundHTTPServer(ThreadingHTTPServer):
         server_address: tuple[str, int],
         manager: SessionManager,
         config: OrchestratorConfig,
+        *,
+        presenter_manager: PresenterManager | None = None,
     ) -> None:
         self.manager = manager
+        self.presenter_manager = presenter_manager or PresenterManager(
+            config, hypervisor=manager.hypervisor
+        )
         self.config = config
         self.trusted_proxy_networks = tuple(
             ipaddress.ip_network(entry, strict=False) for entry in config.trusted_proxy_ips
@@ -146,12 +152,13 @@ class PlaygroundHTTPServer(ThreadingHTTPServer):
     def server_close(self) -> None:
         self.stop_reaper()
         self.manager.shutdown_all()
+        self.presenter_manager.shutdown_all()
         super().server_close()
         self._executor.shutdown(wait=True, cancel_futures=True)
 
 
 class PlaygroundRequestHandler(BaseHTTPRequestHandler):
-    """HTTP request handler with strict input validation and security headers."""
+    """HTTP request handler with strict input validation, isolation, and security headers."""
 
     server: PlaygroundHTTPServer
     timeout = 10
@@ -281,6 +288,42 @@ class PlaygroundRequestHandler(BaseHTTPRequestHandler):
             raise ValueError("JSON body must be an object")
         return data
 
+    def _read_json_or_error(self) -> dict[str, Any] | None:
+        try:
+            return self._read_json_body()
+        except LengthRequiredError as exc:
+            self._send_error_json(HTTPStatus.LENGTH_REQUIRED, "length_required", str(exc))
+            return None
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            self._send_error_json(HTTPStatus.BAD_REQUEST, "invalid_json", str(exc))
+            return None
+
+    def _authorize_env_token(self, env_name: str, *, role: str) -> bool:
+        expected = os.environ.get(env_name, "").strip()
+        if not expected:
+            self._send_error_json(
+                HTTPStatus.FORBIDDEN,
+                "forbidden",
+                f"{role} API disabled: {env_name} is not configured",
+            )
+            return False
+        provided = self._bearer_token()
+        if not provided:
+            self._send_error_json(
+                HTTPStatus.UNAUTHORIZED,
+                "unauthorized",
+                f"{role} bearer token required",
+            )
+            return False
+        if not hmac.compare_digest(expected, provided):
+            self._send_error_json(
+                HTTPStatus.FORBIDDEN,
+                "forbidden",
+                f"Invalid {role.lower()} bearer token",
+            )
+            return False
+        return True
+
     def _authorize_metrics(self) -> bool:
         token_env = (self.server.config.metrics_bearer_token_env or "").strip()
         if token_env:
@@ -353,11 +396,17 @@ class PlaygroundRequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.OK,
                 {
                     "status": "ok",
+                    "disabled": bool(snap["disabled"]),
                     "active_sessions": snap["active_sessions"],
+                    "queued_sessions": snap["queued_sessions"],
                     "max_sessions": snap["max_sessions"],
                     "backend": self.server.config.streaming_backend,
                 },
             )
+            return
+
+        if path == "/api/v1/status":
+            self._send_json(HTTPStatus.OK, self.server.manager.public_status())
             return
 
         if path == "/metrics":
@@ -368,6 +417,31 @@ class PlaygroundRequestHandler(BaseHTTPRequestHandler):
                 self.server.manager.prometheus_metrics(),
                 "text/plain; version=0.0.4; charset=utf-8",
             )
+            return
+
+        if path.startswith("/api/v1/presenter/"):
+            if not self._authorize_env_token(
+                self.server.config.presenter_token_env, role="Presenter"
+            ):
+                return
+            parts = [p for p in path[len("/api/v1/presenter/") :].split("/") if p]
+            if len(parts) == 2 and parts[0] == "sessions":
+                try:
+                    data = self.server.presenter_manager.get_session(parts[1])
+                except OrchestratorError as exc:
+                    self._send_error_json(exc.status_code, exc.code, exc.message)
+                    return
+                self._send_json(HTTPStatus.OK, data)
+                return
+            if len(parts) == 3 and parts[0] == "sessions" and parts[2] == "recordings":
+                try:
+                    data = self.server.presenter_manager.list_recordings(parts[1])
+                except OrchestratorError as exc:
+                    self._send_error_json(exc.status_code, exc.code, exc.message)
+                    return
+                self._send_json(HTTPStatus.OK, data)
+                return
+            self._send_error_json(HTTPStatus.NOT_FOUND, "not_found", "Unknown presenter endpoint")
             return
 
         if path.startswith("/api/v1/sessions/"):
@@ -392,30 +466,60 @@ class PlaygroundRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         path = urllib.parse.urlsplit(self.path).path
 
-        if path == "/api/v1/sessions":
-            try:
-                body = self._read_json_body()
-            except LengthRequiredError as exc:
-                self._send_error_json(HTTPStatus.LENGTH_REQUIRED, "length_required", str(exc))
+        if path == "/api/v1/admin/kill-switch":
+            if not self._authorize_env_token(self.server.config.admin_token_env, role="Admin"):
                 return
-            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-                self._send_error_json(HTTPStatus.BAD_REQUEST, "invalid_json", str(exc))
+            body = self._read_json_or_error()
+            if body is None:
+                return
+            disabled = body.get("disabled")
+            if not isinstance(disabled, bool):
+                self._send_error_json(
+                    HTTPStatus.BAD_REQUEST,
+                    "validation_error",
+                    "'disabled' boolean field is required",
+                )
+                return
+            res = self.server.manager.set_kill_switch(disabled=disabled)
+            self._send_json(HTTPStatus.OK, res)
+            return
+
+        if path.startswith("/api/v1/presenter/"):
+            if not self._authorize_env_token(
+                self.server.config.presenter_token_env, role="Presenter"
+            ):
+                return
+            self._handle_presenter_post(path)
+            return
+
+        if path == "/api/v1/sessions":
+            body = self._read_json_or_error()
+            if body is None:
                 return
 
             edition = body.get("edition", "desktop")
+            display_profile = body.get("display_profile", "fhd")
             turnstile_token = (
                 self.headers.get("CF-Turnstile-Response") or body.get("turnstile_token")
             )
+            idempotency_key = self.headers.get("Idempotency-Key")
             try:
                 created = self.server.manager.create_session(
                     client_ip=self._client_ip(),
                     edition=edition,
+                    display_profile=display_profile,
                     turnstile_token=turnstile_token,
+                    idempotency_key=idempotency_key,
                 )
             except OrchestratorError as exc:
                 self._send_error_json(exc.status_code, exc.code, exc.message)
                 return
-            self._send_json(HTTPStatus.CREATED, created)
+            status = (
+                HTTPStatus.ACCEPTED
+                if created.get("state") == "queued"
+                else HTTPStatus.CREATED
+            )
+            self._send_json(status, created)
             return
 
         if path.startswith("/api/v1/sessions/") and path.endswith("/heartbeat"):
@@ -431,10 +535,125 @@ class PlaygroundRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, data)
             return
 
+        if path.startswith("/api/v1/sessions/") and path.endswith("/reset"):
+            inner = path[len("/api/v1/sessions/") : -len("/reset")].strip("/")
+            if not inner or "/" in inner:
+                self._send_error_json(HTTPStatus.NOT_FOUND, "not_found", "Unknown endpoint")
+                return
+            try:
+                data = self.server.manager.reset_session(inner, self._bearer_token())
+            except OrchestratorError as exc:
+                self._send_error_json(exc.status_code, exc.code, exc.message)
+                return
+            self._send_json(HTTPStatus.OK, data)
+            return
+
         self._send_error_json(HTTPStatus.NOT_FOUND, "not_found", "Unknown endpoint")
+
+    def _handle_presenter_post(self, path: str) -> None:
+        parts = [p for p in path[len("/api/v1/presenter/") :].split("/") if p]
+        body = self._read_json_or_error()
+        if body is None:
+            return
+
+        try:
+            if parts == ["sessions"]:
+                created = self.server.presenter_manager.create_session(
+                    edition=body.get("edition", "desktop"),
+                    scenario=body.get("scenario"),
+                    display_profile=body.get("display_profile", "fhd"),
+                    width=body.get("width"),
+                    height=body.get("height"),
+                    ttl_seconds=body.get("ttl_seconds", 3600),
+                    persistent_overlay=body.get("persistent_overlay", False),
+                    fps=body.get("fps"),
+                )
+                self._send_json(HTTPStatus.CREATED, created)
+                return
+
+            if len(parts) == 3 and parts[0] == "sessions" and parts[2] == "checkpoints":
+                res = self.server.presenter_manager.create_checkpoint(
+                    parts[1],
+                    name=body.get("name", ""),
+                    notes=body.get("notes", ""),
+                )
+                self._send_json(HTTPStatus.CREATED, res)
+                return
+
+            if (
+                len(parts) == 5
+                and parts[0] == "sessions"
+                and parts[2] == "checkpoints"
+                and parts[4] == "restore"
+            ):
+                res = self.server.presenter_manager.restore_checkpoint(parts[1], name=parts[3])
+                self._send_json(HTTPStatus.OK, res)
+                return
+
+            if (
+                len(parts) == 4
+                and parts[0] == "sessions"
+                and parts[2] == "recording"
+                and parts[3] == "start"
+            ):
+                res = self.server.presenter_manager.start_recording(
+                    parts[1],
+                    profile=body.get("profile"),
+                    fps=body.get("fps"),
+                )
+                self._send_json(HTTPStatus.OK, res)
+                return
+
+            if (
+                len(parts) == 4
+                and parts[0] == "sessions"
+                and parts[2] == "recording"
+                and parts[3] == "stop"
+            ):
+                res = self.server.presenter_manager.stop_recording(parts[1])
+                self._send_json(HTTPStatus.OK, res)
+                return
+        except OrchestratorError as exc:
+            self._send_error_json(exc.status_code, exc.code, exc.message)
+            return
+
+        self._send_error_json(HTTPStatus.NOT_FOUND, "not_found", "Unknown presenter endpoint")
 
     def do_DELETE(self) -> None:  # noqa: N802
         path = urllib.parse.urlsplit(self.path).path
+
+        if path.startswith("/api/v1/admin/sessions/"):
+            if not self._authorize_env_token(self.server.config.admin_token_env, role="Admin"):
+                return
+            session_id = path[len("/api/v1/admin/sessions/") :].strip("/")
+            if not session_id or "/" in session_id:
+                self._send_error_json(HTTPStatus.NOT_FOUND, "not_found", "Unknown endpoint")
+                return
+            try:
+                data = self.server.manager.admin_terminate_session(session_id)
+            except OrchestratorError as exc:
+                self._send_error_json(exc.status_code, exc.code, exc.message)
+                return
+            self._send_json(HTTPStatus.OK, data)
+            return
+
+        if path.startswith("/api/v1/presenter/sessions/"):
+            if not self._authorize_env_token(
+                self.server.config.presenter_token_env, role="Presenter"
+            ):
+                return
+            session_id = path[len("/api/v1/presenter/sessions/") :].strip("/")
+            if not session_id or "/" in session_id:
+                self._send_error_json(HTTPStatus.NOT_FOUND, "not_found", "Unknown endpoint")
+                return
+            try:
+                data = self.server.presenter_manager.delete_session(session_id)
+            except OrchestratorError as exc:
+                self._send_error_json(exc.status_code, exc.code, exc.message)
+                return
+            self._send_json(HTTPStatus.OK, data)
+            return
+
         if path.startswith("/api/v1/sessions/"):
             session_id = path[len("/api/v1/sessions/") :].strip("/")
             if not session_id or "/" in session_id:
@@ -447,6 +666,7 @@ class PlaygroundRequestHandler(BaseHTTPRequestHandler):
                 return
             self._send_json(HTTPStatus.OK, data)
             return
+
         self._send_error_json(HTTPStatus.NOT_FOUND, "not_found", "Unknown endpoint")
 
 
@@ -464,12 +684,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--session-ttl",
         type=int,
-        default=int(os.environ.get("HORNERO_PG_SESSION_TTL", "900")),
+        default=int(os.environ.get("HORNERO_PG_SESSION_TTL", "1200")),
     )
     parser.add_argument(
         "--idle-timeout",
         type=int,
         default=int(os.environ.get("HORNERO_PG_IDLE_TIMEOUT", "300")),
+    )
+    parser.add_argument(
+        "--max-queue-size",
+        type=int,
+        default=int(os.environ.get("HORNERO_PG_MAX_QUEUE_SIZE", "10")),
+    )
+    parser.add_argument(
+        "--disabled",
+        action="store_true",
+        default=_env_bool("HORNERO_PG_DISABLED", False),
     )
     parser.add_argument(
         "--rate-limit",
@@ -507,6 +737,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=Path(os.environ.get("HORNERO_PG_OVERLAY_DIR", "/var/lib/hornero/overlays")),
     )
     parser.add_argument(
+        "--presenter-data-dir",
+        type=Path,
+        default=(
+            Path(os.environ["HORNERO_PG_PRESENTER_DATA_DIR"])
+            if os.environ.get("HORNERO_PG_PRESENTER_DATA_DIR")
+            else None
+        ),
+    )
+    parser.add_argument(
         "--turnstile-secret-env",
         default=os.environ.get("HORNERO_PG_TURNSTILE_SECRET_ENV") or None,
     )
@@ -532,6 +771,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--metrics-token-env",
         default=os.environ.get("HORNERO_PG_METRICS_TOKEN_ENV") or None,
     )
+    parser.add_argument(
+        "--admin-token-env",
+        default=os.environ.get("HORNERO_PG_ADMIN_TOKEN_ENV", "HORNERO_PG_ADMIN_TOKEN"),
+    )
+    parser.add_argument(
+        "--presenter-token-env",
+        default=os.environ.get("HORNERO_PG_PRESENTER_TOKEN_ENV", "HORNERO_PG_PRESENTER_TOKEN"),
+    )
     parser.add_argument("--dry-run", action="store_true")
     return parser
 
@@ -544,6 +791,8 @@ def main(argv: list[str] | None = None) -> int:
         max_sessions=args.max_sessions,
         session_ttl_seconds=args.session_ttl,
         idle_timeout_seconds=args.idle_timeout,
+        max_queue_size=args.max_queue_size,
+        disabled=args.disabled,
         rate_limit_per_ip_per_hour=args.rate_limit,
         ram_mb=args.ram_mb,
         vcpus=args.vcpus,
@@ -551,16 +800,26 @@ def main(argv: list[str] | None = None) -> int:
         streaming_backend=args.backend,
         base_image_path=args.base_image,
         overlay_dir=args.overlay_dir,
+        presenter_data_dir=args.presenter_data_dir,
         turnstile_secret_env=args.turnstile_secret_env,
         require_turnstile=args.require_turnstile,
         stream_public_base_url=args.stream_public_base_url,
         trust_proxy_headers=args.trust_proxy_headers,
         trusted_proxy_ips=_parse_trusted_proxy_ips(args.trusted_proxy_ips),
         metrics_bearer_token_env=args.metrics_token_env,
+        admin_token_env=args.admin_token_env,
+        presenter_token_env=args.presenter_token_env,
         dry_run=args.dry_run,
     )
     manager = SessionManager(config)
-    httpd = PlaygroundHTTPServer((config.host, config.port), manager, config)
+    manager.reconcile_orphans()
+    presenter_manager = PresenterManager(config, hypervisor=manager.hypervisor)
+    httpd = PlaygroundHTTPServer(
+        (config.host, config.port),
+        manager,
+        config,
+        presenter_manager=presenter_manager,
+    )
     httpd.start_reaper()
     try:
         httpd.serve_forever()

@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 from dataclasses import dataclass, field
@@ -45,16 +46,78 @@ class VmHandle:
     pid: int | None = None
     process: subprocess.Popen[bytes] | None = field(default=None, repr=False)
     overlay_root: Path | None = None
+    display_resolution: tuple[int, int] = (1280, 800)
 
 
 class HypervisorAdapter(Protocol):
     """Protocol implemented by hypervisor backends."""
 
     def start_session(
-        self, session_id: str, edition: str, config: OrchestratorConfig
+        self,
+        session_id: str,
+        edition: str,
+        config: OrchestratorConfig,
+        *,
+        display_resolution: tuple[int, int] | None = None,
     ) -> VmHandle: ...
 
     def stop_session(self, handle: VmHandle) -> None: ...
+
+    def reset_session(
+        self, handle: VmHandle, config: OrchestratorConfig
+    ) -> VmHandle: ...
+
+
+def reconcile_orphan_overlays(
+    overlay_dir: Path,
+    active_session_ids: set[str],
+    *,
+    dry_run: bool = False,
+) -> list[str]:
+    """Detect and clean orphan session directories, PIDs, and systemd scopes."""
+    if not overlay_dir.exists() or not overlay_dir.is_dir():
+        return []
+
+    overlay_root = overlay_dir.resolve()
+    cleaned: list[str] = []
+    for entry in sorted(overlay_root.iterdir()):
+        if entry.is_symlink() or not entry.is_dir():
+            continue
+        sid = entry.name
+        if not SESSION_ID_RE.fullmatch(sid) or sid in active_session_ids:
+            continue
+
+        resolved = entry.resolve()
+        if not resolved.is_relative_to(overlay_root) or resolved == overlay_root:
+            continue
+
+        pid_file = resolved / "qemu.pid"
+        if not dry_run and pid_file.is_file() and not pid_file.is_symlink():
+            with contextlib.suppress(OSError, ValueError):
+                raw_pid = pid_file.read_text(encoding="utf-8").strip()
+                pid = int(raw_pid)
+                if pid > 1:
+                    cmdline_path = Path(f"/proc/{pid}/cmdline")
+                    is_qemu = False
+                    if cmdline_path.is_file():
+                        cmdline = cmdline_path.read_bytes().decode("utf-8", errors="ignore")
+                        is_qemu = "qemu-system" in cmdline and sid[:8] in cmdline
+                    if is_qemu:
+                        os.kill(pid, signal.SIGTERM)
+
+        if not dry_run and shutil.which("systemctl") is not None:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(
+                    ["systemctl", "--user", "stop", f"hornero-pg-{sid}.scope"],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                )
+
+        shutil.rmtree(resolved, ignore_errors=True)
+        cleaned.append(sid)
+    return cleaned
 
 
 class QemuKvmAdapter:
@@ -79,9 +142,11 @@ class QemuKvmAdapter:
         serial_log: Path,
         stream_port: int,
         config: OrchestratorConfig,
+        display_resolution: tuple[int, int] = (1280, 800),
     ) -> list[str]:
         """Build the exact QEMU argv following HorneroOS/qa cgroup & VirGL conventions."""
         _validate_identifiers(session_id, edition)
+        xres, yres = display_resolution
         argv: list[str] = []
         if self._has_systemd_run():
             memory_max_mb = config.ram_mb + 1200  # Host VirGL headroom matching HorneroOS/qa
@@ -129,7 +194,7 @@ class QemuKvmAdapter:
                 "-m",
                 str(config.ram_mb),
                 "-device",
-                "virtio-vga-gl,id=hxgpu0,xres=1280,yres=800",
+                f"virtio-vga-gl,id=hxgpu0,xres={xres},yres={yres}",
                 "-display",
                 "egl-headless,gl=on",
                 "-drive",
@@ -163,12 +228,18 @@ class QemuKvmAdapter:
         return argv
 
     def start_session(
-        self, session_id: str, edition: str, config: OrchestratorConfig
+        self,
+        session_id: str,
+        edition: str,
+        config: OrchestratorConfig,
+        *,
+        display_resolution: tuple[int, int] | None = None,
     ) -> VmHandle:
         _validate_identifiers(session_id, edition)
         if not config.base_image_path.is_file():
             raise FileNotFoundError(f"Base QCOW2 image not found: {config.base_image_path}")
 
+        res = display_resolution or (1280, 800)
         overlay_root = config.overlay_dir.resolve()
         overlay_root.mkdir(parents=True, exist_ok=True)
         session_dir = (overlay_root / session_id).resolve()
@@ -180,6 +251,7 @@ class QemuKvmAdapter:
         overlay_path = session_dir / "disk.qcow2"
         qmp_sock = session_dir / "qmp.sock"
         serial_log = session_dir / "serial.log"
+        pid_file = session_dir / "qemu.pid"
         vars_path: Path | None = None
 
         try:
@@ -214,6 +286,7 @@ class QemuKvmAdapter:
                 serial_log=serial_log,
                 stream_port=stream_port,
                 config=config,
+                display_resolution=res,
             )
             proc = subprocess.Popen(
                 argv,
@@ -222,6 +295,7 @@ class QemuKvmAdapter:
                 stderr=subprocess.DEVNULL,
                 shell=False,
             )
+            pid_file.write_text(f"{proc.pid}\n", encoding="utf-8")
         except Exception:
             shutil.rmtree(session_dir, ignore_errors=True)
             raise
@@ -236,6 +310,7 @@ class QemuKvmAdapter:
             pid=proc.pid,
             process=proc,
             overlay_root=overlay_root,
+            display_resolution=res,
         )
 
     def stop_session(self, handle: VmHandle) -> None:
@@ -267,6 +342,18 @@ class QemuKvmAdapter:
                 return
         shutil.rmtree(session_dir, ignore_errors=True)
 
+    def reset_session(
+        self, handle: VmHandle, config: OrchestratorConfig
+    ) -> VmHandle:
+        """Tear down the current VM + CoW overlay and boot a fresh overlay."""
+        self.stop_session(handle)
+        return self.start_session(
+            handle.session_id,
+            handle.edition,
+            config,
+            display_resolution=handle.display_resolution,
+        )
+
 
 class DryRunHypervisorAdapter:
     """Hermetic in-memory hypervisor adapter for dry-run mode and tests."""
@@ -275,12 +362,19 @@ class DryRunHypervisorAdapter:
         self._next_port = base_port
         self.started: list[VmHandle] = []
         self.stopped: list[str] = []
+        self.reset_calls: list[str] = []
         self._qemu_builder = QemuKvmAdapter(use_systemd_scope=True)
 
     def start_session(
-        self, session_id: str, edition: str, config: OrchestratorConfig
+        self,
+        session_id: str,
+        edition: str,
+        config: OrchestratorConfig,
+        *,
+        display_resolution: tuple[int, int] | None = None,
     ) -> VmHandle:
         _validate_identifiers(session_id, edition)
+        res = display_resolution or (1280, 800)
         port = self._next_port
         self._next_port += 1
         session_dir = config.overlay_dir / session_id
@@ -295,6 +389,7 @@ class DryRunHypervisorAdapter:
             serial_log=session_dir / "serial.log",
             stream_port=port,
             config=config,
+            display_resolution=res,
         )
         handle = VmHandle(
             session_id=session_id,
@@ -306,9 +401,22 @@ class DryRunHypervisorAdapter:
             pid=None,
             process=None,
             overlay_root=config.overlay_dir,
+            display_resolution=res,
         )
         self.started.append(handle)
         return handle
 
     def stop_session(self, handle: VmHandle) -> None:
         self.stopped.append(handle.session_id)
+
+    def reset_session(
+        self, handle: VmHandle, config: OrchestratorConfig
+    ) -> VmHandle:
+        self.reset_calls.append(handle.session_id)
+        self.stop_session(handle)
+        return self.start_session(
+            handle.session_id,
+            handle.edition,
+            config,
+            display_resolution=handle.display_resolution,
+        )
