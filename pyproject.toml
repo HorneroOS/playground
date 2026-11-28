@@ -34,7 +34,7 @@ addopts = "-ra"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["browser/orchestrator", "tests"]
+src = ["browser/orchestrator", "tools", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "SIM"]

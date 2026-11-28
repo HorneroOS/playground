@@ -1,0 +1,558 @@
+{
+  "schema_version": "hornero-screenshot-catalog/v1",
+  "release": "2026.10",
+  "baseline_display_profile": "fhd",
+  "baseline_dimensions": { "width": 1920, "height": 1080, "scale": 1.0 },
+  "scenarios": [
+    {
+      "id": "desktop-hero-night",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-bar", "kitty", "hornero-welcome"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0", "window_settled"],
+      "output_filename": "01-desktop-hero-night.png",
+      "captions": {
+        "en": "HorneroOS Desktop in Signal Night with Hyprland and Quickshell.",
+        "es": "HorneroOS Desktop en Signal Night con Hyprland y Quickshell."
+      },
+      "alt_text": {
+        "en": "1920x1080 screenshot of HorneroOS Desktop running Hyprland in Signal Night theme.",
+        "es": "Captura 1920x1080 de HorneroOS Desktop ejecutando Hyprland en tema Signal Night."
+      },
+      "website_destination": "/#hero",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "desktop-hero-day",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-day",
+      "wallpaper": "hornero-dawn.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-bar", "kitty", "files"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0", "theme_applied"],
+      "output_filename": "02-desktop-hero-day.png",
+      "captions": {
+        "en": "Signal Day light theme across Quickshell and native GTK/Qt windows.",
+        "es": "Tema claro Signal Day en Quickshell y ventanas nativas GTK/Qt."
+      },
+      "alt_text": {
+        "en": "HorneroOS Desktop in Signal Day theme with terminal and file manager open.",
+        "es": "HorneroOS Desktop en tema Signal Day con terminal y gestor de archivos abiertos."
+      },
+      "website_destination": "/features/appearance",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "first-flight-welcome",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["hornero-welcome"],
+      "readiness_conditions": ["welcome_first_flight_visible", "dnd_enabled", "scale_1_0"],
+      "output_filename": "03-first-flight-welcome.png",
+      "captions": {
+        "en": "First Flight onboarding guides compositor, theme, and keybind setup.",
+        "es": "First Flight guía la configuración inicial de compositor, tema y atajos."
+      },
+      "alt_text": {
+        "en": "HorneroOS First Flight onboarding window centered on desktop.",
+        "es": "Ventana de bienvenida First Flight centrada en el escritorio HorneroOS."
+      },
+      "website_destination": "/features/onboarding",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "app-launcher-spotlight",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-launcher"],
+      "readiness_conditions": ["quickshell_launcher_open", "dnd_enabled", "scale_1_0"],
+      "output_filename": "04-app-launcher-spotlight.png",
+      "captions": {
+        "en": "Instant Quickshell application and action launcher.",
+        "es": "Lanzador instantáneo de aplicaciones y acciones en Quickshell."
+      },
+      "alt_text": {
+        "en": "Quickshell launcher overlay showing HorneroOS applications.",
+        "es": "Superposición del lanzador Quickshell mostrando aplicaciones de HorneroOS."
+      },
+      "website_destination": "/features/shell",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "control-center-panel",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-control-center"],
+      "readiness_conditions": ["control_center_open", "dnd_enabled", "scale_1_0"],
+      "output_filename": "05-control-center-panel.png",
+      "captions": {
+        "en": "Unified Control Center for audio, display scale, power, and themes.",
+        "es": "Centro de Control unificado para audio, escala, energía y temas."
+      },
+      "alt_text": {
+        "en": "Quickshell Control Center panel displaying PipeWire audio and theme sliders.",
+        "es": "Panel del Centro de Control Quickshell con controles de audio PipeWire y tema."
+      },
+      "website_destination": "/features/control-center",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "niri-scrolling-tiling",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "niri",
+      "theme": "signal-night",
+      "wallpaper": "hornero-ridge.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["kitty", "editor", "files"],
+      "readiness_conditions": ["niri_outputs_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "06-niri-scrolling-tiling.png",
+      "captions": {
+        "en": "Scrollable tiling columns in Niri with unified Quickshell top bar.",
+        "es": "Columnas desplazables en Niri con la barra superior unificada de Quickshell."
+      },
+      "alt_text": {
+        "en": "Niri scrollable-tiling compositor showing three crisp window columns.",
+        "es": "Compositor Niri mostrando tres columnas de ventanas nítidas."
+      },
+      "website_destination": "/features/niri",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "horneroctl-doctor-terminal",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["kitty"],
+      "readiness_conditions": ["kitty_prompt_idle", "doctor_output_rendered", "scale_1_0"],
+      "output_filename": "07-horneroctl-doctor-terminal.png",
+      "captions": {
+        "en": "Single-command health and compositor diagnostics via horneroctl doctor.",
+        "es": "Diagnóstico de salud y compositor en un solo comando con horneroctl doctor."
+      },
+      "alt_text": {
+        "en": "Kitty terminal displaying passing horneroctl doctor checks.",
+        "es": "Terminal Kitty mostrando comprobaciones exitosas de horneroctl doctor."
+      },
+      "website_destination": "/docs/cli",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "studio-audio-workstation",
+      "release": "2026.10",
+      "edition": "studio",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-studio.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["ardour", "pwvucontrol", "kitty"],
+      "readiness_conditions": ["pipewire_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "08-studio-audio-workstation.png",
+      "captions": {
+        "en": "HorneroOS Studio edition with low-latency PipeWire routing.",
+        "es": "Edición HorneroOS Studio con enrutamiento PipeWire de baja latencia."
+      },
+      "alt_text": {
+        "en": "HorneroOS Studio desktop showing audio mixer and DAW workspace.",
+        "es": "Escritorio HorneroOS Studio mostrando mezclador de audio y estación DAW."
+      },
+      "website_destination": "/editions/studio",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "studio-video-kdenlive",
+      "release": "2026.10",
+      "edition": "studio",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-studio.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["kdenlive", "obs"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "09-studio-video-kdenlive.png",
+      "captions": {
+        "en": "Multi-track video editing and capture workflow out of the box.",
+        "es": "Flujo multipista de edición y captura de video listo de fábrica."
+      },
+      "alt_text": {
+        "en": "Kdenlive timeline open alongside capture tools on HorneroOS Studio.",
+        "es": "Línea de tiempo de Kdenlive abierta junto a herramientas de captura en HorneroOS Studio."
+      },
+      "website_destination": "/editions/studio#video",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "gaming-edition-overview",
+      "release": "2026.10",
+      "edition": "gaming",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-ember.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["steam-compat-check", "mangohud-preview"],
+      "readiness_conditions": ["virgl_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "10-gaming-edition-overview.png",
+      "captions": {
+        "en": "HorneroOS Gaming preview with controller, Proton, and telemetry defaults.",
+        "es": "HorneroOS Gaming con soporte de mandos, Proton y telemetría listos."
+      },
+      "alt_text": {
+        "en": "HorneroOS Gaming edition desktop showcasing game launcher and performance HUD.",
+        "es": "Escritorio HorneroOS Gaming mostrando lanzador de juegos y HUD de rendimiento."
+      },
+      "website_destination": "/editions/gaming",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "file-manager-workspace",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["files", "kitty"],
+      "readiness_conditions": ["workspace_seeded", "dnd_enabled", "scale_1_0"],
+      "output_filename": "11-file-manager-workspace.png",
+      "captions": {
+        "en": "Pre-seeded Workspace directory with sample project and studio notes.",
+        "es": "Directorio Workspace preparado con proyecto de ejemplo y notas."
+      },
+      "alt_text": {
+        "en": "File manager viewing ~/Workspace alongside Kitty terminal.",
+        "es": "Gestor de archivos mostrando ~/Workspace junto a la terminal Kitty."
+      },
+      "website_destination": "/try",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "notification-center-dnd",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-notifs"],
+      "readiness_conditions": ["quickshell_ipc_ready", "scale_1_0"],
+      "output_filename": "12-notification-center-dnd.png",
+      "captions": {
+        "en": "Quickshell notification drawer with one-click Presenter Do Not Disturb.",
+        "es": "Panel de notificaciones Quickshell con No Molestar en un clic."
+      },
+      "alt_text": {
+        "en": "Notification center panel displaying Presenter Do Not Disturb toggle.",
+        "es": "Panel de notificaciones mostrando el selector No Molestar de Presentador."
+      },
+      "website_destination": "/features/notifications",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "ai-native-workstation-split",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["kitty", "editor", "hornero-companion"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "13-ai-native-workstation-split.png",
+      "captions": {
+        "en": "AI-native workstation layout pairing terminal tools, code, and Hornero Companion.",
+        "es": "Espacio de trabajo nativo para IA con terminal, editor y Hornero Companion."
+      },
+      "alt_text": {
+        "en": "Split tiled desktop with code editor, terminal, and Hornero Companion side panel.",
+        "es": "Escritorio en mosaico con editor de código, terminal y panel de Hornero Companion."
+      },
+      "website_destination": "/features/ai-workstation",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "companion-assistant-panel",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-day",
+      "wallpaper": "hornero-dawn.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["hornero-companion"],
+      "readiness_conditions": ["companion_panel_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "14-companion-assistant-panel.png",
+      "captions": {
+        "en": "Hornero Companion surfaced cleanly in the shell without clutter.",
+        "es": "Hornero Companion integrado limpiamente en el shell sin ruido visual."
+      },
+      "alt_text": {
+        "en": "Hornero Companion overlay open in Signal Day theme.",
+        "es": "Panel de Hornero Companion abierto en tema Signal Day."
+      },
+      "website_destination": "/features/companion",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "extensions-marketplace-view",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["hornero-extensions"],
+      "readiness_conditions": ["extensions_catalog_loaded", "dnd_enabled", "scale_1_0"],
+      "output_filename": "15-extensions-marketplace-view.png",
+      "captions": {
+        "en": "Curated HorneroOS shell extensions and widget presets.",
+        "es": "Extensiones curadas del shell y preajustes de widgets en HorneroOS."
+      },
+      "alt_text": {
+        "en": "HorneroOS Extensions marketplace window listing verified shell widgets.",
+        "es": "Ventana del catálogo de extensiones de HorneroOS listando widgets verificados."
+      },
+      "website_destination": "/features/extensions",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "wallpaper-switcher-gallery",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-ridge.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-wallpaper-picker"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "16-wallpaper-switcher-gallery.png",
+      "captions": {
+        "en": "Instant wallpaper preview and accent synchronization.",
+        "es": "Vista previa instantánea de fondos y sincronización de acentos."
+      },
+      "alt_text": {
+        "en": "Quickshell wallpaper selector displaying HorneroOS curated backgrounds.",
+        "es": "Selector de fondos Quickshell mostrando colecciones de HorneroOS."
+      },
+      "website_destination": "/features/appearance#wallpapers",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "keybinds-cheatsheet-overlay",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-keybinds"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "17-keybinds-cheatsheet-overlay.png",
+      "captions": {
+        "en": "Discoverable Super-key shortcuts for both Hyprland and Niri.",
+        "es": "Atajos con la tecla Super fáciles de descubrir en Hyprland y Niri."
+      },
+      "alt_text": {
+        "en": "On-screen keyboard shortcuts cheatsheet overlay.",
+        "es": "Hoja de referencia de atajos de teclado en pantalla."
+      },
+      "website_destination": "/docs/shortcuts",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "multimonitor-workspace-strip",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "niri",
+      "theme": "signal-day",
+      "wallpaper": "hornero-dawn.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-bar", "kitty", "browser"],
+      "readiness_conditions": ["niri_outputs_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "18-multimonitor-workspace-strip.png",
+      "captions": {
+        "en": "Crisp workspace indicators across dynamic Hyprland and Niri strips.",
+        "es": "Indicadores claros de espacios de trabajo en Hyprland y Niri."
+      },
+      "alt_text": {
+        "en": "Niri desktop in Signal Day showing active workspace strip and browser.",
+        "es": "Escritorio Niri en Signal Day mostrando barra de espacios y navegador."
+      },
+      "website_destination": "/features/workspaces",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "hornero-apps-suite",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["hornero-settings", "hornero-updater", "kitty"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "19-hornero-apps-suite.png",
+      "captions": {
+        "en": "Native HorneroOS utilities designed with consistent Signal typography.",
+        "es": "Utilidades nativas de HorneroOS diseñadas con tipografía Signal consistente."
+      },
+      "alt_text": {
+        "en": "Hornero Settings and Updater windows tiled neatly.",
+        "es": "Ventanas de Hornero Settings y Updater organizadas en mosaico."
+      },
+      "website_destination": "/features/apps",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "audio-mixer-pipewire",
+      "release": "2026.10",
+      "edition": "studio",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-studio.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["pwvucontrol", "helvum"],
+      "readiness_conditions": ["pipewire_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "20-audio-mixer-pipewire.png",
+      "captions": {
+        "en": "Visual PipeWire patchbay and per-application volume control.",
+        "es": "Matriz visual PipeWire y control de volumen por aplicación."
+      },
+      "alt_text": {
+        "en": "Helvum PipeWire graph and volume mixer running in HorneroOS Studio.",
+        "es": "Grafo PipeWire Helvum y mezclador de volumen en HorneroOS Studio."
+      },
+      "website_destination": "/editions/studio#audio",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "presenter-mode-clean-stage",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["kitty"],
+      "readiness_conditions": ["dnd_enabled", "presenter_active", "scale_1_0"],
+      "output_filename": "21-presenter-mode-clean-stage.png",
+      "captions": {
+        "en": "Distraction-free Presenter Mode with Do Not Disturb locked on.",
+        "es": "Modo Presentador sin distracciones con No Molestar bloqueado."
+      },
+      "alt_text": {
+        "en": "Clean HorneroOS stage ready for conference talk or recording.",
+        "es": "Escenario limpio de HorneroOS listo para charla o grabación."
+      },
+      "website_destination": "/docs/presenter",
+      "assert_exact_dimensions": true
+    },
+    {
+      "id": "release-2026-10-summary",
+      "release": "2026.10",
+      "edition": "desktop",
+      "layout": "hyprland",
+      "theme": "signal-night",
+      "wallpaper": "hornero-dusk.png",
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "open_apps": ["quickshell-bar", "hornero-welcome", "kitty"],
+      "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "output_filename": "22-release-2026-10-summary.png",
+      "captions": {
+        "en": "HorneroOS 2026.10 overview combining desktop polish and developer speed.",
+        "es": "Resumen de HorneroOS 2026.10 combinando pulido visual y velocidad de desarrollo."
+      },
+      "alt_text": {
+        "en": "HorneroOS 2026.10 release overview desktop capture.",
+        "es": "Captura de resumen de lanzamiento de HorneroOS 2026.10."
+      },
+      "website_destination": "/releases/2026.10",
+      "assert_exact_dimensions": true
+    }
+  ]
+}

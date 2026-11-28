@@ -1,0 +1,17 @@
+[Unit]
+Description=HorneroOS Playground Orphan Overlay & Stale Scope Reaper
+After=hornero-playground-orchestrator.service
+
+[Service]
+Type=oneshot
+User=hornero-pg
+Group=hornero-pg
+ExecStart=/usr/bin/python3 -c 'import os; from pathlib import Path; from hornero_playground.hypervisor import reconcile_orphan_overlays; print("reaped:", reconcile_orphan_overlays(Path(os.environ.get("HORNERO_PG_OVERLAY_DIR", "/var/lib/hornero/overlays")), set()))'
+Environment=PYTHONPATH=/opt/hornero-playground/browser/orchestrator
+EnvironmentFile=-/etc/hornero-playground/orchestrator.env
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hornero
+StandardOutput=append:/var/log/hornero-playground/reaper.log
+StandardError=append:/var/log/hornero-playground/reaper.log

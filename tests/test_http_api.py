@@ -40,6 +40,7 @@ def test_http_api_full_lifecycle_and_security_headers(tmp_path: Path) -> None:
         host="127.0.0.1",
         port=0,
         max_sessions=2,
+        max_queue_size=0,
         rate_limit_per_ip_per_hour=5,
         base_image_path=tmp_path / "base.qcow2",
         overlay_dir=tmp_path / "overlays",

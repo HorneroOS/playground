@@ -1,0 +1,224 @@
+{
+  "schema_version": "hornero-demo-scenarios/v1",
+  "release": "2026.10",
+  "scenarios": [
+    {
+      "id": "introducing-horneroos",
+      "title": {
+        "en": "Introducing HorneroOS — Arch, Hyprland, Niri & Quickshell",
+        "es": "Presentando HorneroOS — Arch, Hyprland, Niri y Quickshell"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 180,
+      "readiness_assertions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0", "pipewire_ready"],
+      "fixtures": [
+        "demo/fixtures/sample-project/README.md",
+        "demo/fixtures/sample-project/app.py",
+        "demo/fixtures/terminal-demos/hornero-tour.sh"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Overview & Philosophy", "notes": "Introduce HorneroOS Arch base and Wayland-first architecture." },
+        { "start_seconds": 35, "title": "Quickshell Desktop Bar", "notes": "Walk through status bar, notifications, and control center." },
+        { "start_seconds": 95, "title": "Hyprland & Niri Workflows", "notes": "Show dynamic tiling and scrolling columns side by side." },
+        { "start_seconds": 145, "title": "Try Without Installing", "notes": "Show local VM launchers and browser Playground." }
+      ]
+    },
+    {
+      "id": "installing-and-exploring",
+      "title": {
+        "en": "Installing and Exploring HorneroOS in Minutes",
+        "es": "Instalando y Explorando HorneroOS en Minutos"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 240,
+      "readiness_assertions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "fixtures": [
+        "demo/fixtures/terminal-demos/hornero-tour.sh",
+        "demo/fixtures/studio-notes/session-plan.md"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Verify Checksum & Boot", "notes": "Verify SHA-256 and boot ISO/QCOW2 cleanly." },
+        { "start_seconds": 65, "title": "Guided Installer & Disk Layout", "notes": "Review clean Btrfs defaults and edition choice." },
+        { "start_seconds": 150, "title": "First Boot Exploration", "notes": "Run horneroctl doctor and launch starter apps." }
+      ]
+    },
+    {
+      "id": "first-flight",
+      "title": {
+        "en": "HorneroOS First Flight Onboarding Tour",
+        "es": "Recorrido de Bienvenida First Flight en HorneroOS"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 150,
+      "readiness_assertions": ["welcome_first_flight_visible", "dnd_enabled", "scale_1_0"],
+      "fixtures": [
+        "demo/fixtures/studio-notes/session-plan.md"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Welcome Screen", "notes": "Launch First Flight on fresh boot." },
+        { "start_seconds": 45, "title": "Compositor & Scale Selection", "notes": "Choose Hyprland or Niri and verify 1.0x scaling." },
+        { "start_seconds": 100, "title": "Quick Shortcuts & Ready Desktop", "notes": "Transition into productive Workspace." }
+      ]
+    },
+    {
+      "id": "personalize-desktop",
+      "title": {
+        "en": "Personalize HorneroOS: Signal Night, Signal Day & Wallpapers",
+        "es": "Personaliza HorneroOS: Signal Night, Signal Day y Fondos"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 180,
+      "readiness_assertions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "fixtures": [
+        "demo/fixtures/sample-project/README.md"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Signal Night vs Signal Day", "notes": "Toggle themes live via Control Center." },
+        { "start_seconds": 60, "title": "Wallpaper & Accent Sync", "notes": "Switch wallpapers without breaking contrast." },
+        { "start_seconds": 120, "title": "Hardware-Neutral Config Layer", "notes": "Inspect clean user overrides." }
+      ]
+    },
+    {
+      "id": "hornero-apps",
+      "title": {
+        "en": "Inside Hornero Apps: Settings, Doctor, and Launcher",
+        "es": "Aplicaciones Nativas de Hornero: Ajustes, Doctor y Lanzador"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 210,
+      "readiness_assertions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
+      "fixtures": [
+        "demo/fixtures/terminal-demos/hornero-tour.sh"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Quickshell App Launcher", "notes": "Open apps and system commands via Super+D." },
+        { "start_seconds": 70, "title": "Control Center & Quick Toggles", "notes": "Adjust PipeWire devices and Presenter DND." },
+        { "start_seconds": 140, "title": "horneroctl Diagnostics", "notes": "Verify system health in Kitty." }
+      ]
+    },
+    {
+      "id": "ai-native-workstation",
+      "title": {
+        "en": "Building an AI-Native Linux Workstation on HorneroOS",
+        "es": "Estación de Trabajo Nativa para IA en HorneroOS"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 240,
+      "readiness_assertions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0", "workspace_seeded"],
+      "fixtures": [
+        "demo/fixtures/sample-project/README.md",
+        "demo/fixtures/sample-project/app.py",
+        "demo/fixtures/studio-notes/session-plan.md"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Workspace Layout", "notes": "Tile editor, terminal, and notes cleanly." },
+        { "start_seconds": 80, "title": "CLI & Agent Tooling", "notes": "Run local project diagnostics in Kitty." },
+        { "start_seconds": 170, "title": "Zero Distraction Stage", "notes": "Keep focus with Presenter DND." }
+      ]
+    },
+    {
+      "id": "meet-companion",
+      "title": {
+        "en": "Meet Hornero Companion — Context-Aware Desktop Helper",
+        "es": "Conoce Hornero Companion — Asistente Contextual de Escritorio"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 180,
+      "readiness_assertions": ["companion_panel_ready", "dnd_enabled", "scale_1_0"],
+      "fixtures": [
+        "demo/fixtures/studio-notes/session-plan.md",
+        "demo/fixtures/sample-project/app.py"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Summoning Companion", "notes": "Open Companion drawer from Quickshell." },
+        { "start_seconds": 65, "title": "Workspace Context Actions", "notes": "Inspect local logs and settings safely." },
+        { "start_seconds": 130, "title": "Privacy & Explicit Boundaries", "notes": "Confirm local permissions model." }
+      ]
+    },
+    {
+      "id": "creative-studio",
+      "title": {
+        "en": "HorneroOS Creative Studio: PipeWire Audio & Kdenlive Video",
+        "es": "HorneroOS Creative Studio: Audio PipeWire y Video Kdenlive"
+      },
+      "edition": "studio",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 240,
+      "readiness_assertions": ["pipewire_ready", "dnd_enabled", "scale_1_0"],
+      "fixtures": [
+        "demo/fixtures/studio-notes/session-plan.md"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Studio Edition Defaults", "notes": "Inspect real-time PipeWire audio routing." },
+        { "start_seconds": 90, "title": "Recording & Master Capture", "notes": "Show 60 FPS capture with separate audio tracks." },
+        { "start_seconds": 175, "title": "Editable Kdenlive Timeline", "notes": "Open exported project.kdenlive bundle." }
+      ]
+    },
+    {
+      "id": "extensions-marketplace",
+      "title": {
+        "en": "Extending Quickshell with the Hornero Extensions Marketplace",
+        "es": "Extendiendo Quickshell con el Catálogo de Extensiones Hornero"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "fhd",
+      "recording_profile": "youtube-fhd",
+      "target_duration_seconds": 180,
+      "readiness_assertions": ["extensions_catalog_loaded", "dnd_enabled", "scale_1_0"],
+      "fixtures": [
+        "demo/fixtures/sample-project/README.md"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "Browsing Verified Extensions", "notes": "Filter shell widgets and layouts." },
+        { "start_seconds": 75, "title": "Live Toggle & Sandboxing", "notes": "Enable and configure a bar widget." },
+        { "start_seconds": 135, "title": "Rollback & Safety", "notes": "Restore clean defaults cleanly." }
+      ]
+    },
+    {
+      "id": "release-highlights",
+      "title": {
+        "en": "HorneroOS 2026.10 Release Highlights",
+        "es": "Novedades del Lanzamiento HorneroOS 2026.10"
+      },
+      "edition": "desktop",
+      "image_profile": "video",
+      "display_profile": "uhd4k",
+      "recording_profile": "youtube-4k",
+      "target_duration_seconds": 210,
+      "readiness_assertions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0", "pipewire_ready"],
+      "fixtures": [
+        "demo/fixtures/terminal-demos/hornero-tour.sh",
+        "demo/fixtures/sample-project/app.py"
+      ],
+      "chapter_markers": [
+        { "start_seconds": 0, "title": "2026.10 Key Upgrades", "notes": "Summarize compositor, shell, and Playground highlights." },
+        { "start_seconds": 70, "title": "Performance & VirGL Polish", "notes": "Show smooth 60 FPS animations and audio sync." },
+        { "start_seconds": 145, "title": "Download or Try in Browser", "notes": "Point to verified SHA-256 downloads and Playground." }
+      ]
+    }
+  ]
+}

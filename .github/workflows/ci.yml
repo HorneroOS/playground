@@ -43,6 +43,8 @@ jobs:
             launchers/vmware/hornero-vmware-convert.sh \
             demo/apply-demo-overlay.sh \
             demo/hornero-presenter \
+            demo/fixtures/terminal-demos/hornero-tour.sh \
+            infra/bare-metal/deploy-bare-metal.sh \
             browser/streaming/webrtc/guest-stream-agent.sh \
             browser/streaming/novnc/start-wayvnc-bridge.sh
 

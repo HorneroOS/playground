@@ -33,6 +33,7 @@ def make_manager(
     tmp_path: Path,
     *,
     max_sessions: int = 3,
+    max_queue_size: int = 10,
     ttl: int = 900,
     idle: int = 300,
     rate_limit: int = 3,
@@ -44,6 +45,7 @@ def make_manager(
     hv = DryRunHypervisorAdapter()
     cfg = OrchestratorConfig(
         max_sessions=max_sessions,
+        max_queue_size=max_queue_size,
         session_ttl_seconds=ttl,
         idle_timeout_seconds=idle,
         rate_limit_per_ip_per_hour=rate_limit,
@@ -115,7 +117,9 @@ def test_bearer_token_required(tmp_path: Path) -> None:
 
 
 def test_concurrency_cap_and_reap_on_ttl(tmp_path: Path) -> None:
-    mgr, hv, clk = make_manager(tmp_path, max_sessions=2, ttl=60, idle=300, rate_limit=10)
+    mgr, hv, clk = make_manager(
+        tmp_path, max_sessions=2, max_queue_size=0, ttl=60, idle=300, rate_limit=10
+    )
     s1 = mgr.create_session(client_ip="198.51.100.1", edition="desktop")
     mgr.create_session(client_ip="198.51.100.2", edition="gaming")
 

@@ -1,0 +1,73 @@
+{
+  "schema_version": "hornero-image-profiles/v1",
+  "base_release_source": "HorneroOS/installer",
+  "base_artifact_contract": "horneroos-base-x86_64.qcow2",
+  "package_lock_owner": "HorneroOS/installer/installer.lock.yaml",
+  "profiles": {
+    "standard-vm": {
+      "id": "standard-vm",
+      "base_artifact": "horneroos-base-x86_64.qcow2",
+      "overlay_mode": "persistent-or-ephemeral",
+      "egress_default": "user-nat",
+      "idle_lock_enabled": true,
+      "dnd_default": false,
+      "default_display_profile": "fhd",
+      "description": "Official local VM launcher baseline (QEMU/KVM, Quickemu, libvirt, VMware, VirtualBox, UTM)."
+    },
+    "public-playground": {
+      "id": "public-playground",
+      "base_artifact": "horneroos-base-x86_64.qcow2",
+      "overlay_mode": "ephemeral-cow",
+      "egress_default": "restrict",
+      "idle_lock_enabled": false,
+      "dnd_default": true,
+      "default_display_profile": "fhd",
+      "max_ttl_seconds": 1200,
+      "description": "Public browser sandbox with restricted egress, autologin demo user, idle lock disabled, and 20-minute TTL."
+    },
+    "presenter": {
+      "id": "presenter",
+      "base_artifact": "horneroos-base-x86_64.qcow2",
+      "overlay_mode": "checkpointed-cow",
+      "egress_default": "filtered",
+      "idle_lock_enabled": false,
+      "dnd_default": true,
+      "default_display_profile": "fhd",
+      "max_ttl_seconds": 14400,
+      "description": "Private talk/demo studio profile with named checkpoints, DND lock, and up to 4-hour reservation."
+    },
+    "qa": {
+      "id": "qa",
+      "base_artifact": "horneroos-base-x86_64.qcow2",
+      "overlay_mode": "ephemeral-cow",
+      "egress_default": "restrict",
+      "idle_lock_enabled": false,
+      "dnd_default": true,
+      "default_display_profile": "hd",
+      "description": "Automated verification profile matching HorneroOS/qa NativeEngine cgroup and QMP conventions."
+    },
+    "screenshot": {
+      "id": "screenshot",
+      "base_artifact": "horneroos-base-x86_64.qcow2",
+      "overlay_mode": "ephemeral-cow",
+      "egress_default": "restrict",
+      "idle_lock_enabled": false,
+      "dnd_default": true,
+      "default_display_profile": "fhd",
+      "scale_locked": 1.0,
+      "description": "Deterministic native-resolution screenshot factory profile with zero upscaling."
+    },
+    "video": {
+      "id": "video",
+      "base_artifact": "horneroos-base-x86_64.qcow2",
+      "overlay_mode": "checkpointed-cow",
+      "egress_default": "restrict",
+      "idle_lock_enabled": false,
+      "dnd_default": true,
+      "default_display_profile": "fhd",
+      "target_fps": 60,
+      "audio_capture": "pipewire-flac",
+      "description": "60 FPS VirGL + PipeWire lossless audio/video recording profile for YouTube and release trailers."
+    }
+  }
+}

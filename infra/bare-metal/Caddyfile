@@ -1,0 +1,31 @@
+# Provider-independent Caddy reverse proxy for HorneroOS Playground.
+# Replace playground.example.org with your bare-metal host FQDN.
+
+playground.example.org {
+	encode zstd gzip
+
+	# Block unauthenticated public access to Prometheus metrics
+	@metrics path /metrics
+	respond @metrics 403
+
+	# Proxy WebRTC / noVNC stream sidecars on loopback
+	handle_path /webrtc/* {
+		reverse_proxy 127.0.0.1:8443
+	}
+
+	handle_path /novnc/* {
+		reverse_proxy 127.0.0.1:6080
+	}
+
+	# Orchestrator API, Presenter API, Admin API, and static web client
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Real-IP {remote_host}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
+}
