@@ -12,18 +12,26 @@
 - **Source Organization:** https://github.com/HorneroOS
 - **Base:** Arch Linux (`x86_64`)
 - **Desktop / Compositor:** Hyprland (default on Live ISO) + Quickshell (`hornero-shell`) + SDDM (`hornero-greeter`)
-- **Target Release:** `0.2.0-preview32`
-- **Release Tag:** https://github.com/HorneroOS/hornero/releases/tag/v0.2.0-preview32
+- **Target Release:** `0.2.0-preview42`
+- **Release Tag:** https://github.com/HorneroOS/hornero/releases/tag/v0.2.0-preview42
 - **Direct ISO URL:**
-  `https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/iso/horneroos-2026.10-preview32-x86_64.iso`
-- **ISO Size:** `2.7 GB` (`2,931,294,208` bytes)
+  `https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/iso/horneroos-2026.11-preview42-x86_64.iso`
+- **ISO Size:** `3.3 GiB` (`3,526,885,376` bytes)
 - **SHA-256 Checksum:**
-  `b8cd0f8604bc69f7d2112fb8bccd97115d32d197e9c92c62e02faf5de6345aec`
+  `9e494ab5f9783df6a5986385421ec0816b0033d3558d3323248a03e07f2e76a2`
 - **Checksum File:**
-  `https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/iso/horneroos-2026.10-preview32-x86_64.iso.sha256`
+  `https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/iso/horneroos-2026.11-preview42-x86_64.iso.sha256`
 - **GPG Signature (`.sig`):**
-  `https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/iso/horneroos-2026.10-preview32-x86_64.iso.sig`
+  `https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/iso/horneroos-2026.11-preview42-x86_64.iso.sig`
 - **Signing Key Fingerprint:** `FCFBEE43925AB5429362278AE59EAB44AA2498DC`
+
+### Official Preinstalled Desktop QCOW2 (Direct QEMU/KVM Evaluators)
+
+- **Direct QCOW2 URL (`.zst`):**
+  `https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/vm/horneroos-0.2.0-preview42-desktop-qemu-x86_64.qcow2.zst`
+- **Compressed Size:** `2.61 GiB` (`2,807,504,957` bytes)
+- **SHA-256 Checksum:**
+  `c1012413227f407d0a312fad7d7a34f789922303db13c752a9a9ed1a324e13c2`
 
 ---
 
@@ -44,4 +52,4 @@
 
 1. **No Audio:** DistroSea streams via HTML5 `noVNC`, so PipeWire audio cannot be heard.
 2. **No 3D Acceleration:** Without VirGL (`virtio-vga-gl`), Hyprland animations and Quickshell blurs run on CPU rasterization (`pixman` / `llvmpipe`) at reduced frame rate.
-3. **ISO Version Lag:** `v0.2.0-preview32` predates Hornero Signal updates; refresh the submission URL once the next signed ISO is published via `HorneroOS/installer`.
+3. **Artifact Updates:** `v0.2.0-preview42` is the current signed ISO with Hornero Signal and verified UEFI + Legacy BIOS boot; refresh the submission URL whenever a newer signed ISO is published via `HorneroOS/installer`.

@@ -21,10 +21,10 @@ os_info_horneroos() {
 # 3) Add release discovery function in quickget:
 releases_horneroos() {
   local edition="${1:-desktop}"
-  local version="2026.10-preview32"
+  local version="2026.11-preview42"
   local iso="horneroos-${version}-x86_64.iso"
   local url="https://apvhgc6x8t0o0dzm.public.blob.vercel-storage.com/iso/${iso}"
-  local sha256="b8cd0f8604bc69f7d2112fb8bccd97115d32d197e9c92c62e02faf5de6345aec"
+  local sha256="9e494ab5f9783df6a5986385421ec0816b0033d3558d3323248a03e07f2e76a2"
 
   # Return edition-agnostic live ISO (HorneroOS Calamares selects desktop/studio/gaming)
   printf '%s %s %s %s\n' "$edition" "$version" "$url" "$sha256"

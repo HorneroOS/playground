@@ -2,7 +2,7 @@
 
 Official local VM launchers, browser-demo streaming stack, ephemeral KVM session orchestrator, and cloud Infrastructure-as-Code for trying **HorneroOS** without modifying your host disk.
 
-> **Product truth:** HorneroOS (`x86_64` Arch-based) runs **Hyprland**, **Niri**, and **Quickshell (Qt 6)** across `desktop`, `studio`, and `gaming` preview editions. Every Playground path boots the real HorneroOS `x86_64` userspace and compositor stack — never a mocked JavaScript desktop or a forked installer.
+> **Product truth:** HorneroOS (`x86_64` Arch-based) runs **Hyprland**, **Niri**, and **Quickshell (Qt 6)** across `desktop`, `studio`, and `gaming` editions. Every Playground path boots the real HorneroOS `x86_64` userspace and compositor stack — never a mocked JavaScript desktop or a forked installer. HorneroOS is daily-driven in production across physical machines alongside full UEFI and Legacy BIOS KVM validation.
 
 ---
 
@@ -54,7 +54,7 @@ HorneroOS/playground
   --ephemeral
 
 # Or boot the official Live ISO (UEFI OVMF + VirtIO)
-./launchers/qemu/hornero-vm-run.sh --iso /path/to/horneroos-2026.10-preview32-x86_64.iso
+./launchers/qemu/hornero-vm-run.sh --iso /path/to/horneroos-2026.11-preview42-x86_64.iso
 
 # Preview exact QEMU + systemd-run arguments without booting
 ./launchers/qemu/hornero-vm-run.sh --image /path/to/horneroos.qcow2 --dry-run
@@ -72,7 +72,7 @@ An upstream patch snippet for `quickemu-project/quickemu` (`quickget`) lives in 
 
 ```bash
 ./launchers/libvirt/hornero-libvirt-import.sh \
-  --name horneroos-preview \
+  --name horneroos-playground \
   --image /var/lib/libvirt/images/horneroos.qcow2 \
   --gpu virgl
 ```
@@ -142,9 +142,9 @@ Each active HorneroOS desktop session needs **2–4 vCPU threads and 4 GiB RAM**
 ## Honest Limitations
 
 1. **No client-side WASM `x86_64` Wayland desktop:** `v86`/`WebVM` are 32-bit or non-KMS userland; `v86_64` lacks VirGL and cannot run Arch + Hyprland/Niri + Quickshell interactively in-browser.
-2. **Physical hardware parity:** Preview editions (`desktop`, `studio`, `gaming`) are VM-validated; Playground sessions do not certify bare-metal GPU, Wi-Fi, or audio hardware.
+2. **Physical hardware vs. virtualized Playground sessions:** HorneroOS (`desktop`, `studio`, `gaming`) is daily-driven in production on physical machines alongside full UEFI and Legacy BIOS KVM validation; however, Playground sessions run on virtualized QEMU/KVM hardware and do not certify an arbitrary visitor's bare-metal GPU, Wi-Fi, or audio peripherals.
 3. **Egress & abuse controls:** Browser sessions default to `netdev user,restrict=on` (isolated guest networking) with per-IP sliding-window rate limits, strict session TTLs, and optional Cloudflare Turnstile verification.
-4. **Published artifact boundary:** The current published ISO (`horneroos-2026.10-preview32-x86_64.iso`) is hosted on Vercel Blob (`2.7 GB` > GitHub Releases 2 GiB cap). Always verify `.sha256` and GPG signatures before booting downloaded artifacts.
+4. **Published artifact boundary:** The current signed `v0.2.0-preview42` Live ISO (`horneroos-2026.11-preview42-x86_64.iso`, `3.3 GiB`) and preinstalled Desktop QCOW2 (`horneroos-0.2.0-preview42-desktop-qemu-x86_64.qcow2.zst`, `2.61 GiB`) are hosted on Vercel Blob (exceeding GitHub Releases' 2 GiB per-asset cap). Always verify `.sha256` and GPG signatures (key `FCFBEE43925AB5429362278AE59EAB44AA2498DC`) before booting downloaded artifacts.
 
 ---
 
