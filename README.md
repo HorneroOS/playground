@@ -124,16 +124,18 @@ See [browser/streaming/webrtc/README.md](browser/streaming/webrtc/README.md) for
 
 ---
 
-## Ephemeral KVM Hosting Cost Math
+## Ephemeral KVM Hosting Cost Math (Conservative Pre-Benchmark Estimates)
 
-Each active HorneroOS desktop session needs **2–4 vCPU threads and 4 GiB RAM** (`4096 MiB` guest + `1200 MiB` VirGL cgroup headroom).
+Each active HorneroOS desktop session needs **2–4 vCPU threads and 4 GiB RAM** (`4096 MiB` guest + `1200 MiB` VirGL cgroup headroom). After accounting for **20% host/orchestrator/VirGL overhead**, a **<= 1.0x CPU oversubscription ceiling**, WebRTC encoding overhead, startup bursts, and 1 Presenter reservation slot per node, conservative capacity is materially lower than raw RAM/CPU division—and CPU-only `llvmpipe` hosts drop to **~2–4 smooth sessions** on 16–20 threads.
 
-| Provider / Node | Specs | Monthly Price (excl. VAT/egress) | Realistic Concurrent Slots | Cost per Slot |
-|---|---|---|---|---|
-| **Hetzner Dedicated `AX42`** *(Primary)* | Ryzen 7 PRO 8700GE (8c/16t + Radeon iGPU), 64 GiB DDR5 ECC, 2x512 GB NVMe | ~EUR 46–99/mo | 8–12 active (host iGPU backs VirGL) | ~EUR 4.00–12.00 |
-| **Hetzner Dedicated `EX44`** *(Primary)* | Core i5-13500 (14c/20t), 64 GiB DDR4, 2x512 GB NVMe | EUR 59/mo | 6–14 active | ~EUR 4.20–9.80 |
-| **GCP Nested KVM `n2-standard-16`** *(Burst)* | 16 vCPU, 64 GiB RAM (`enable_nested_virtualization = true`) | ~$567/mo on-demand (~$0.08–$0.31/hr Spot) | 8–12 (L1->L2 nested tax) | ~$47–$71 on-demand |
-| **AWS Bare Metal `c7i.metal-24xl`** *(Not recommended)* | 96 vCPU, 192 GiB RAM | ~$3,127/mo on-demand | 36–44 active | ~$71–$87 |
+> **Validation status:** `locally_benchmarked_slots = null` (pending real multi-VM benchmarks) · `production_validated_slots = 0` (`NOT YET VALIDATED — no cloud provider selected`).
+
+| Provider / Node | Specs | Monthly Price (excl. VAT/egress) | Theoretical Max | Conservative Est. (VirGL / llvmpipe) | Prod Validated | Cost / Conservative Slot |
+|---|---|---|---|---|---|---|
+| **Hetzner Dedicated `AX42`** *(Primary)* | Ryzen 7 PRO 8700GE (8c/16t + Radeon iGPU), 64 GiB DDR5 ECC, 2x512 GB NVMe | ~EUR 46–99/mo | 7 | **4** (~4–6 VirGL / 2–4 CPU-only) | `0` (unvalidated) | ~EUR 11.50–24.75 |
+| **Hetzner Dedicated `EX44`** *(CPU-heavy / iGPU)* | Core i5-13500 (14c/20t), 64 GiB DDR4, 2x512 GB NVMe | EUR 59/mo | 9 | **6** VirGL / **3** (~2–4) `llvmpipe` | `0` (unvalidated) | ~EUR 9.83 (VirGL) |
+| **GCP Nested KVM `n2-standard-16`** *(Burst Only)* | 16 vCPU, 64 GiB RAM (`enable_nested_virtualization = true`, no GPU) | ~$567/mo on-demand (~$0.08–$0.31/hr Spot) | 7 | **2** (`llvmpipe` + L1->L2 tax) | `0` (unvalidated) | ~$283.50 on-demand |
+| **AWS Bare Metal `c7i.metal-24xl`** *(Not recommended)* | 96 vCPU, 192 GiB RAM (no GPU) | ~$3,127/mo on-demand | 36 | **17** (`llvmpipe` CPU-only) | `0` (unvalidated) | ~$183.94 |
 
 ---
 
