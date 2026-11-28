@@ -63,72 +63,221 @@ done
 
 [[ -n "$TARGET_ROOT" ]] || die "--target-root <dir> is required (pass '/' explicitly only inside an image build chroot)"
 [[ "$DEMO_USER" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "Invalid --user name: $DEMO_USER"
-[[ ! -L "$TARGET_ROOT" ]] || die "Refusing symlinked --target-root: $TARGET_ROOT"
 
-if [[ "$TARGET_ROOT" != "/" ]]; then
+# Strip trailing slashes BEFORE symlink checks so `-L /path/to/symlink/` cannot bypass -L.
+while [[ "$TARGET_ROOT" != "/" && "$TARGET_ROOT" == */ ]]; do
   TARGET_ROOT="${TARGET_ROOT%/}"
-fi
+done
 
-# Verify no component along a relative path under TARGET_ROOT is a symlink.
-check_no_symlinks() {
-  local rel_path="$1"
-  local current="${TARGET_ROOT:-/}"
-  if [[ "$TARGET_ROOT" == "/" ]]; then
-    current=""
-  fi
-  local IFS='/'
-  read -ra parts <<< "$rel_path"
-  for part in "${parts[@]}"; do
-    [[ -n "$part" ]] || continue
-    current="${current}/${part}"
-    if [[ -L "$current" ]]; then
-      die "Refusing symlink in target path: $current"
-    fi
-  done
-}
+[[ ! -L "$TARGET_ROOT" ]] || die "Refusing symlinked --target-root: $TARGET_ROOT"
+[[ -d "$TARGET_ROOT" ]] || die "Target root directory does not exist: $TARGET_ROOT"
 
-ensure_safe_dir() {
-  local rel_dir="$1"
-  check_no_symlinks "$rel_dir"
-  local full="${TARGET_ROOT%/}/${rel_dir}"
-  if (( DRY_RUN )); then
-    printf '[dry-run] mkdir -p %s\n' "$full"
-  else
-    mkdir -p "$full"
-  fi
-}
+# Validate every component of TARGET_ROOT itself and open/write/remove via O_NOFOLLOW dirfd.
+python3 - "$TARGET_ROOT" "$DRY_RUN" <<'PY'
+import os
+import stat
+import sys
+from pathlib import Path
+
+target_root = sys.argv[1]
+dry_run = sys.argv[2] == "1"
+
+abs_root = os.path.abspath(target_root)
+if os.path.realpath(abs_root) != abs_root:
+    print(f"error: Refusing symlink in --target-root path: {target_root}", file=sys.stderr)
+    raise SystemExit(1)
+
+cur_fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+try:
+    parts = [p for p in abs_root.split("/") if p]
+    accum = ""
+    for part in parts:
+        accum += "/" + part
+        try:
+            next_fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur_fd)
+        except OSError as exc:
+            print(f"error: Refusing symlink in --target-root path: {accum} ({exc})", file=sys.stderr)
+            raise SystemExit(1) from exc
+        os.close(cur_fd)
+        cur_fd = next_fd
+finally:
+    os.close(cur_fd)
+PY
 
 safe_write_file() {
   local rel_file="$1"
   local mode="$2"
-  local rel_dir
-  rel_dir="$(dirname -- "$rel_file")"
-  ensure_safe_dir "$rel_dir"
-  check_no_symlinks "$rel_file"
-  local full="${TARGET_ROOT%/}/${rel_file}"
-  if (( DRY_RUN )); then
-    cat >/dev/null
-    printf '[dry-run] write (%s) %s\n' "$mode" "$full"
-  else
-    local tmp
-    tmp="$(mktemp "${full}.tmp.XXXXXX")"
-    cat > "$tmp"
-    chmod "$mode" "$tmp"
-    mv -f "$tmp" "$full"
-  fi
+  local py_write
+  py_write="$(cat <<'PY'
+import os
+import secrets
+import stat
+import sys
+
+target_root = os.path.abspath(sys.argv[1])
+rel_file = sys.argv[2].lstrip("/")
+mode = int(sys.argv[3], 8)
+dry_run = sys.argv[4] == "1"
+content = sys.stdin.buffer.read()
+
+parts = [p for p in rel_file.split("/") if p]
+if not parts or any(p in {".", ".."} for p in parts):
+    print(f"error: Invalid relative path: {rel_file}", file=sys.stderr)
+    raise SystemExit(1)
+
+dir_parts, filename = parts[:-1], parts[-1]
+
+
+def open_root_fd(path: str) -> int:
+    fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    accum = ""
+    for part in [p for p in path.split("/") if p]:
+        accum += "/" + part
+        try:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+        except OSError as exc:
+            os.close(fd)
+            print(f"error: Refusing symlink in target path: {accum}", file=sys.stderr)
+            raise SystemExit(1) from exc
+        os.close(fd)
+        fd = nxt
+    return fd
+
+
+cur_fd = open_root_fd(target_root)
+try:
+    cur_path = target_root
+    missing_mode = False
+    for part in dir_parts:
+        cur_path = f"{cur_path}/{part}"
+        if missing_mode:
+            continue
+        try:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur_fd)
+        except FileNotFoundError:
+            if dry_run:
+                missing_mode = True
+                continue
+            try:
+                os.mkdir(part, 0o755, dir_fd=cur_fd)
+            except FileExistsError:
+                pass
+            try:
+                nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur_fd)
+            except OSError as exc:
+                print(f"error: Refusing symlink in target path: {cur_path}", file=sys.stderr)
+                raise SystemExit(1) from exc
+        except OSError as exc:
+            print(f"error: Refusing symlink in target path: {cur_path}", file=sys.stderr)
+            raise SystemExit(1) from exc
+        os.close(cur_fd)
+        cur_fd = nxt
+
+    full_path = f"{target_root}/{rel_file}"
+    if not missing_mode:
+        try:
+            st = os.lstat(filename, dir_fd=cur_fd)
+            if stat.S_ISLNK(st.st_mode):
+                print(f"error: Refusing symlink in target path: {full_path}", file=sys.stderr)
+                raise SystemExit(1)
+        except FileNotFoundError:
+            pass
+
+    if dry_run:
+        print(f"[dry-run] write ({oct(mode)}) {full_path}")
+        raise SystemExit(0)
+
+    tmp_name = f".{filename}.tmp.{secrets.token_hex(8)}"
+    tmp_fd = os.open(
+        tmp_name,
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+        mode,
+        dir_fd=cur_fd,
+    )
+    try:
+        os.fchmod(tmp_fd, mode)
+        view = memoryview(content)
+        written = 0
+        while written < len(view):
+            written += os.write(tmp_fd, view[written:])
+    except Exception:
+        os.close(tmp_fd)
+        try:
+            os.unlink(tmp_name, dir_fd=cur_fd)
+        except OSError:
+            pass
+        raise
+    os.close(tmp_fd)
+    os.replace(tmp_name, filename, src_dir_fd=cur_fd, dst_dir_fd=cur_fd)
+finally:
+    os.close(cur_fd)
+PY
+)"
+  python3 -c "$py_write" "$TARGET_ROOT" "$rel_file" "$mode" "$DRY_RUN"
 }
 
 safe_remove_if_file() {
   local rel_file="$1"
-  check_no_symlinks "$rel_file"
-  local full="${TARGET_ROOT%/}/${rel_file}"
-  if [[ -e "$full" ]]; then
-    if (( DRY_RUN )); then
-      printf '[dry-run] rm -f %s\n' "$full"
-    else
-      rm -f "$full"
-    fi
-  fi
+  python3 - "$TARGET_ROOT" "$rel_file" "$DRY_RUN" <<'PY'
+import os
+import stat
+import sys
+
+target_root = os.path.abspath(sys.argv[1])
+rel_file = sys.argv[2].lstrip("/")
+dry_run = sys.argv[3] == "1"
+
+parts = [p for p in rel_file.split("/") if p]
+if not parts or any(p in {".", ".."} for p in parts):
+    print(f"error: Invalid relative path: {rel_file}", file=sys.stderr)
+    raise SystemExit(1)
+
+dir_parts, filename = parts[:-1], parts[-1]
+
+cur_fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+try:
+    accum = ""
+    for part in [p for p in target_root.split("/") if p]:
+        accum += "/" + part
+        try:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur_fd)
+        except OSError as exc:
+            print(f"error: Refusing symlink in target path: {accum}", file=sys.stderr)
+            raise SystemExit(1) from exc
+        os.close(cur_fd)
+        cur_fd = nxt
+
+    cur_path = target_root
+    for part in dir_parts:
+        cur_path = f"{cur_path}/{part}"
+        try:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur_fd)
+        except FileNotFoundError:
+            raise SystemExit(0)
+        except OSError as exc:
+            print(f"error: Refusing symlink in target path: {cur_path}", file=sys.stderr)
+            raise SystemExit(1) from exc
+        os.close(cur_fd)
+        cur_fd = nxt
+
+    full_path = f"{target_root}/{rel_file}"
+    try:
+        st = os.lstat(filename, dir_fd=cur_fd)
+    except FileNotFoundError:
+        raise SystemExit(0)
+
+    if stat.S_ISLNK(st.st_mode):
+        print(f"error: Refusing symlink in target path: {full_path}", file=sys.stderr)
+        raise SystemExit(1)
+
+    if stat.S_ISREG(st.st_mode):
+        if dry_run:
+            print(f"[dry-run] rm -f {full_path}")
+        else:
+            os.unlink(filename, dir_fd=cur_fd)
+finally:
+    os.close(cur_fd)
+PY
 }
 
 USER_HOME_REL="home/${DEMO_USER}"

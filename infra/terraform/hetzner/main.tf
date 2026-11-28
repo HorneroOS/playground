@@ -23,6 +23,8 @@ locals {
     session_ttl_seconds     = var.session_ttl_seconds
     playground_hostname     = var.playground_hostname
     r2_bucket_name          = var.r2_bucket_name
+    admin_cidrs             = var.admin_cidrs
+    wireguard_cidrs         = var.wireguard_cidrs
   })
 }
 

@@ -11,7 +11,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from collections import defaultdict, deque
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -24,6 +24,8 @@ from hornero_playground.hypervisor import (
     QemuKvmAdapter,
     VmHandle,
 )
+
+MAX_TRACKED_IP_BUCKETS = 10_000
 
 
 class OrchestratorError(Exception):
@@ -40,6 +42,11 @@ class OrchestratorError(Exception):
 class ValidationError(OrchestratorError):
     status_code = 400
     code = "validation_error"
+
+
+class InvalidRequestError(ValidationError):
+    status_code = 400
+    code = "invalid_request"
 
 
 class UnauthorizedError(OrchestratorError):
@@ -143,7 +150,9 @@ class SessionManager:
         self._turnstile_verifier = turnstile_verifier
         self._lock = threading.RLock()
         self._sessions: dict[str, SessionRecord] = {}
-        self._ip_requests: dict[str, deque[float]] = defaultdict(deque)
+        self._reserved_slots = 0
+        self._shutting_down = False
+        self._ip_requests: dict[str, deque[float]] = {}
 
         # Counters
         self._sessions_created_total = 0
@@ -181,28 +190,54 @@ class SessionManager:
             return f"{base}/novnc/{session_id}"
         return f"/stream/novnc/{session_id}?port={port}"
 
-    def _enforce_turnstile(self, client_ip: str, turnstile_token: str | None) -> None:
-        env_name = self.config.turnstile_secret_env
+    def _resolve_turnstile_secret(self) -> str | None:
+        env_name = (self.config.turnstile_secret_env or "").strip()
+        if not env_name and not self.config.require_turnstile:
+            return None
         if not env_name:
-            return
+            raise TurnstileRequiredError(
+                "Turnstile verification is required but turnstile_secret_env is not configured"
+            )
         secret = os.environ.get(env_name, "").strip()
         if not secret:
-            return
-        if not turnstile_token or not turnstile_token.strip():
-            raise TurnstileRequiredError("Missing Cloudflare Turnstile verification token")
+            raise TurnstileRequiredError(
+                f"Turnstile secret environment variable {env_name!r} is missing or empty"
+            )
+        return secret
+
+    def _verify_turnstile_external(
+        self, secret: str, client_ip: str, token: str
+    ) -> None:
         try:
-            ok = self._turnstile_verifier(secret, turnstile_token.strip(), client_ip)
+            ok = self._turnstile_verifier(secret, token, client_ip)
         except Exception as exc:
             raise TurnstileRequiredError("Turnstile verification request failed") from exc
         if not ok:
             raise TurnstileRequiredError("Invalid Cloudflare Turnstile verification token")
 
-    def _prune_ip_window(self, ip: str, now_mono: float) -> deque[float]:
-        window = self._ip_requests[ip]
+    def _prune_ip_window(self, ip: str, now_mono: float) -> deque[float] | None:
+        window = self._ip_requests.get(ip)
+        if window is None:
+            return None
         cutoff = now_mono - 3600.0
         while window and window[0] <= cutoff:
             window.popleft()
+        if not window:
+            self._ip_requests.pop(ip, None)
+            return None
         return window
+
+    def _prune_all_ip_windows_unlocked(self, now_mono: float) -> None:
+        cutoff = now_mono - 3600.0
+        for ip in list(self._ip_requests):
+            window = self._ip_requests[ip]
+            while window and window[0] <= cutoff:
+                window.popleft()
+            if not window:
+                self._ip_requests.pop(ip, None)
+        while len(self._ip_requests) > MAX_TRACKED_IP_BUCKETS:
+            oldest_ip = next(iter(self._ip_requests))
+            self._ip_requests.pop(oldest_ip, None)
 
     def _reap_unlocked(self, now_mono: float) -> list[str]:
         reaped: list[str] = []
@@ -218,11 +253,29 @@ class SessionManager:
                     self._sessions_expired_total += 1
                 else:
                     self._sessions_idle_reaped_total += 1
+        self._prune_all_ip_windows_unlocked(now_mono)
         return reaped
 
     def reap_expired(self) -> list[str]:
         with self._lock:
             return self._reap_unlocked(self._clock())
+
+    def _check_admission_unlocked(self, client_ip: str, now_mono: float) -> None:
+        if self._shutting_down:
+            raise CapacityExceededError("Orchestrator is shutting down")
+
+        ip_window = self._prune_ip_window(client_ip, now_mono)
+        if ip_window is not None and len(ip_window) >= self.config.rate_limit_per_ip_per_hour:
+            self._rate_limited_total += 1
+            raise RateLimitExceededError(
+                "Hourly session rate limit exceeded for this IP address"
+            )
+
+        if len(self._sessions) + self._reserved_slots >= self.config.max_sessions:
+            self._capacity_rejected_total += 1
+            raise CapacityExceededError(
+                "All HorneroOS Playground VM slots are currently in use; please retry shortly"
+            )
 
     def create_session(
         self,
@@ -237,31 +290,49 @@ class SessionManager:
             )
         if not client_ip or not isinstance(client_ip, str):
             raise ValidationError("Invalid client IP")
+        if turnstile_token is not None and not isinstance(turnstile_token, str):
+            raise InvalidRequestError("turnstile_token must be a string")
 
+        turnstile_secret = self._resolve_turnstile_secret()
+        cleaned_turnstile: str | None = None
+        if turnstile_secret is not None:
+            if not turnstile_token or not turnstile_token.strip():
+                raise TurnstileRequiredError("Missing Cloudflare Turnstile verification token")
+            cleaned_turnstile = turnstile_token.strip()
+
+        # Quick admission pre-check under lock before external Turnstile HTTP I/O.
+        with self._lock:
+            self._reap_unlocked(self._clock())
+            self._check_admission_unlocked(client_ip, self._clock())
+
+        # Perform Turnstile HTTP verification outside self._lock so other API callers do not block.
+        if turnstile_secret is not None and cleaned_turnstile is not None:
+            self._verify_turnstile_external(turnstile_secret, client_ip, cleaned_turnstile)
+
+        # Atomically reserve a VM slot under lock, then spawn hypervisor outside lock.
         with self._lock:
             now_mono = self._clock()
-            now_wall = self._wall_clock()
             self._reap_unlocked(now_mono)
-
-            self._enforce_turnstile(client_ip, turnstile_token)
-
-            ip_window = self._prune_ip_window(client_ip, now_mono)
-            if len(ip_window) >= self.config.rate_limit_per_ip_per_hour:
-                self._rate_limited_total += 1
-                raise RateLimitExceededError(
-                    "Hourly session rate limit exceeded for this IP address"
-                )
-
-            if len(self._sessions) >= self.config.max_sessions:
-                self._capacity_rejected_total += 1
-                raise CapacityExceededError(
-                    "All HorneroOS Playground VM slots are currently in use; please retry shortly"
-                )
-
+            self._check_admission_unlocked(client_ip, now_mono)
+            self._reserved_slots += 1
             session_id = secrets.token_hex(12)
             bearer_token = secrets.token_urlsafe(32)
-            handle = self.hypervisor.start_session(session_id, edition, self.config)
 
+        try:
+            handle = self.hypervisor.start_session(session_id, edition, self.config)
+        except Exception:
+            with self._lock:
+                self._reserved_slots -= 1
+            raise
+
+        with self._lock:
+            self._reserved_slots -= 1
+            if self._shutting_down:
+                self.hypervisor.stop_session(handle)
+                raise CapacityExceededError("Orchestrator is shutting down")
+
+            now_mono = self._clock()
+            now_wall = self._wall_clock()
             expires_mono = now_mono + float(self.config.session_ttl_seconds)
             expires_wall = now_wall + float(self.config.session_ttl_seconds)
             rec = SessionRecord(
@@ -280,6 +351,10 @@ class SessionManager:
                 handle=handle,
             )
             self._sessions[session_id] = rec
+            ip_window = self._prune_ip_window(client_ip, now_mono)
+            if ip_window is None:
+                ip_window = deque()
+                self._ip_requests[client_ip] = ip_window
             ip_window.append(now_mono)
             self._sessions_created_total += 1
 
@@ -328,6 +403,7 @@ class SessionManager:
 
     def shutdown_all(self) -> None:
         with self._lock:
+            self._shutting_down = True
             for sid, rec in list(self._sessions.items()):
                 self._sessions.pop(sid, None)
                 self.hypervisor.stop_session(rec.handle)

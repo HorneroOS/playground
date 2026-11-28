@@ -170,3 +170,140 @@ def test_virtualbox_disables_3d_and_vmware_enables_svga3d(tmp_path: Path) -> Non
     assert vmw_res.returncode == 0, vmw_res.stderr
     assert 'svga.enable3d = "TRUE"' in vmw_res.stdout
     assert "vmwgfx" in vmw_res.stdout
+
+
+def test_utm_bundle_rejects_path_traversal_name(tmp_path: Path) -> None:
+    script = REPO_ROOT / "launchers/utm/build-utm-bundle.sh"
+    for bad_name in ("../evil", "../../etc/cron", "foo/bar", ".hidden"):
+        res = subprocess.run(
+            [
+                str(script),
+                "--name",
+                bad_name,
+                "--image",
+                str(tmp_path / "hornero.qcow2"),
+                "--dry-run",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode != 0
+        assert "Invalid --name" in res.stderr
+
+
+def test_qemu_launcher_ephemeral_cleanup_without_exec_and_verifies_both_image_and_iso(
+    tmp_path: Path,
+) -> None:
+    import os
+    import stat
+
+    script = REPO_ROOT / "launchers/qemu/hornero-vm-run.sh"
+    assert 'exec "${CMD[@]}"' not in script.read_text(encoding="utf-8")
+
+    fake_img = tmp_path / "hornero.qcow2"
+    fake_img.write_bytes(b"img-bytes")
+    fake_iso = tmp_path / "hornero.iso"
+    fake_iso.write_bytes(b"iso-bytes")
+
+    img_digest = hashlib.sha256(fake_img.read_bytes()).hexdigest()
+    sha_file = tmp_path / "SHA256SUMS"
+    # Valid image hash, wrong ISO hash -> must fail even when --image is also supplied
+    sha_file.write_text(
+        f"{img_digest}  hornero.qcow2\n{'0' * 64}  hornero.iso\n",
+        encoding="utf-8",
+    )
+    bad_iso = subprocess.run(
+        [
+            str(script),
+            "--image",
+            str(fake_img),
+            "--iso",
+            str(fake_iso),
+            "--verify-sha256",
+            str(sha_file),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert bad_iso.returncode != 0
+    assert "SHA-256 mismatch" in bad_iso.stderr
+
+    # Fix ISO hash and run with mocked qemu-img & qemu-system-x86_64 to verify cleanup
+    iso_digest = hashlib.sha256(fake_iso.read_bytes()).hexdigest()
+    sha_file.write_text(
+        f"{img_digest}  hornero.qcow2\n{iso_digest}  hornero.iso\n",
+        encoding="utf-8",
+    )
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for tool, body in (
+        ("qemu-img", "#!/usr/bin/env bash\ntouch \"${@: -1}\"\n"),
+        ("qemu-system-x86_64", "#!/usr/bin/env bash\nexit 0\n"),
+    ):
+        p = bin_dir / tool
+        p.write_text(body, encoding="utf-8")
+        p.chmod(p.stat().st_mode | stat.S_IEXEC)
+
+    cache_dir = tmp_path / "xdg-cache"
+    env = dict(os.environ)
+    env["XDG_CACHE_HOME"] = str(cache_dir)
+    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+
+    ok = subprocess.run(
+        [
+            str(script),
+            "--image",
+            str(fake_img),
+            "--iso",
+            str(fake_iso),
+            "--verify-sha256",
+            str(sha_file),
+            "--ephemeral",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ok.returncode == 0, ok.stderr
+    assert list((cache_dir / "hornero-playground").glob("vm-*")) == []
+
+
+def test_streaming_scripts_hardened_defaults_and_flag_bounds() -> None:
+    bridge = REPO_ROOT / "browser/streaming/novnc/start-wayvnc-bridge.sh"
+    res = subprocess.run([str(bridge), "--dry-run"], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, res.stderr
+    assert "127.0.0.1:6080" in res.stdout
+
+    unauth_public = subprocess.run(
+        [str(bridge), "--listen-host", "0.0.0.0", "--dry-run"],  # noqa: S104
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert unauth_public.returncode != 0
+    assert "Refusing unauthenticated non-loopback" in unauth_public.stderr
+
+    agent = REPO_ROOT / "browser/streaming/webrtc/guest-stream-agent.sh"
+    agent_res = subprocess.run(
+        [str(agent), "--dry-run"], capture_output=True, text=True, check=False
+    )
+    assert agent_res.returncode == 0, agent_res.stderr
+    assert "signaling=wss://127.0.0.1:8443/ws" in agent_res.stdout
+    assert "stun-server=stun://127.0.0.1:3478" in agent_res.stdout
+
+    # Missing flag argument yields clean die message instead of bash unbound variable
+    for script, flag in (
+        (bridge, "--listen-port"),
+        (agent, "--fps"),
+        (REPO_ROOT / "launchers/utm/build-utm-bundle.sh", "--name"),
+        (REPO_ROOT / "launchers/libvirt/hornero-libvirt-import.sh", "--name"),
+        (REPO_ROOT / "launchers/virtualbox/hornero-vbox-import.sh", "--name"),
+        (REPO_ROOT / "launchers/vmware/hornero-vmware-convert.sh", "--name"),
+    ):
+        missing = subprocess.run([str(script), flag], capture_output=True, text=True, check=False)
+        assert missing.returncode != 0
+        assert "requires" in missing.stderr
+        assert "unbound variable" not in missing.stderr

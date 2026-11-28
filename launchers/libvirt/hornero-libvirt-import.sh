@@ -53,13 +53,41 @@ xml_escape() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --name) VM_NAME="$2"; shift 2 ;;
-    --image) IMAGE="$2"; shift 2 ;;
-    --iso) ISO="$2"; shift 2 ;;
-    --ram-mb) RAM_MB="$2"; shift 2 ;;
-    --cpus) CPUS="$2"; shift 2 ;;
-    --gpu) GPU="$2"; shift 2 ;;
-    --output) OUTPUT_XML="$2"; shift 2 ;;
+    --name)
+      [[ $# -ge 2 ]] || die "--name requires a value"
+      VM_NAME="$2"
+      shift 2
+      ;;
+    --image)
+      [[ $# -ge 2 ]] || die "--image requires a path"
+      IMAGE="$2"
+      shift 2
+      ;;
+    --iso)
+      [[ $# -ge 2 ]] || die "--iso requires a path"
+      ISO="$2"
+      shift 2
+      ;;
+    --ram-mb)
+      [[ $# -ge 2 ]] || die "--ram-mb requires a value"
+      RAM_MB="$2"
+      shift 2
+      ;;
+    --cpus)
+      [[ $# -ge 2 ]] || die "--cpus requires a count"
+      CPUS="$2"
+      shift 2
+      ;;
+    --gpu)
+      [[ $# -ge 2 ]] || die "--gpu requires a mode"
+      GPU="$2"
+      shift 2
+      ;;
+    --output)
+      [[ $# -ge 2 ]] || die "--output requires a path"
+      OUTPUT_XML="$2"
+      shift 2
+      ;;
     --define) DEFINE_VM=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;

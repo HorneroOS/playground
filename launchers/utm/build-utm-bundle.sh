@@ -42,11 +42,31 @@ die() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --name) VM_NAME="$2"; shift 2 ;;
-    --image) IMAGE="$2"; shift 2 ;;
-    --out) OUT_BUNDLE="$2"; shift 2 ;;
-    --ram-mb) RAM_MB="$2"; shift 2 ;;
-    --cpus) CPUS="$2"; shift 2 ;;
+    --name)
+      [[ $# -ge 2 ]] || die "--name requires a value"
+      VM_NAME="$2"
+      shift 2
+      ;;
+    --image)
+      [[ $# -ge 2 ]] || die "--image requires a path"
+      IMAGE="$2"
+      shift 2
+      ;;
+    --out)
+      [[ $# -ge 2 ]] || die "--out requires a path"
+      OUT_BUNDLE="$2"
+      shift 2
+      ;;
+    --ram-mb)
+      [[ $# -ge 2 ]] || die "--ram-mb requires a value"
+      RAM_MB="$2"
+      shift 2
+      ;;
+    --cpus)
+      [[ $# -ge 2 ]] || die "--cpus requires a count"
+      CPUS="$2"
+      shift 2
+      ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $1" ;;
@@ -54,6 +74,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$IMAGE" ]] || die "--image <path.qcow2> is required"
+[[ "$VM_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || die "Invalid --name: $VM_NAME"
 [[ "$RAM_MB" =~ ^[1-9][0-9]*$ ]] || die "Invalid --ram-mb: $RAM_MB"
 [[ "$CPUS" =~ ^[1-9][0-9]*$ ]] || die "Invalid --cpus: $CPUS"
 [[ -f "$TEMPLATE" ]] || die "Template not found: $TEMPLATE"

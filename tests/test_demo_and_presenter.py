@@ -66,6 +66,76 @@ def test_apply_demo_overlay_refuses_symlink_attack(tmp_path: Path) -> None:
     assert not (outside / "README.md").exists()
 
 
+def test_apply_demo_overlay_refuses_trailing_slash_target_symlink(tmp_path: Path) -> None:
+    script = REPO_ROOT / "demo/apply-demo-overlay.sh"
+    real_dir = tmp_path / "real-outside"
+    real_dir.mkdir()
+    symlink_target = tmp_path / "symlink-root"
+    symlink_target.symlink_to(real_dir)
+
+    res = subprocess.run(
+        [str(script), "--target-root", f"{symlink_target}/"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode != 0
+    assert "Refusing symlink" in res.stderr
+    assert not (real_dir / "etc").exists()
+
+
+def test_apply_demo_overlay_refuses_symlinked_parent_component(tmp_path: Path) -> None:
+    script = REPO_ROOT / "demo/apply-demo-overlay.sh"
+    real_parent = tmp_path / "real-parent"
+    (real_parent / "guest").mkdir(parents=True)
+    link_parent = tmp_path / "link-parent"
+    link_parent.symlink_to(real_parent)
+
+    res = subprocess.run(
+        [str(script), "--target-root", str(link_parent / "guest")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode != 0
+    assert "Refusing symlink" in res.stderr
+
+
+def test_hornero_presenter_state_permissions_and_symlink_refusal(tmp_path: Path) -> None:
+    presenter = REPO_ROOT / "demo/hornero-presenter"
+    state_dir = tmp_path / "presenter-state"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    mock_qs = bin_dir / "qs"
+    mock_qs.write_text("#!/usr/bin/env bash\necho false\n", encoding="utf-8")
+    mock_qs.chmod(mock_qs.stat().st_mode | stat.S_IEXEC)
+
+    env = dict(os.environ)
+    env["HORNERO_PRESENTER_STATE_DIR"] = str(state_dir)
+    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+
+    on_res = subprocess.run(
+        [str(presenter), "on"], env=env, capture_output=True, text=True, check=False
+    )
+    assert on_res.returncode == 0, on_res.stderr
+    state_file = state_dir / "state.json"
+    assert stat.S_IMODE(state_dir.stat().st_mode) == 0o700
+    assert stat.S_IMODE(state_file.stat().st_mode) == 0o600
+
+    # Replace state file with a symlink and verify presenter refuses to follow it
+    victim = tmp_path / "victim.txt"
+    victim.write_text("untouched", encoding="utf-8")
+    state_file.unlink()
+    state_file.symlink_to(victim)
+
+    bad_res = subprocess.run(
+        [str(presenter), "off"], env=env, capture_output=True, text=True, check=False
+    )
+    assert bad_res.returncode != 0
+    assert "Refusing symlink" in bad_res.stderr
+    assert victim.read_text(encoding="utf-8") == "untouched"
+
+
 def test_hornero_presenter_saves_and_restores_dnd_state(tmp_path: Path) -> None:
     presenter = REPO_ROOT / "demo/hornero-presenter"
     state_dir = tmp_path / "presenter-state"

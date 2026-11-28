@@ -28,7 +28,7 @@ Options:
   --cpus <count>           Virtual CPU cores (default: 4)
   --gpu <mode>             GPU mode: auto | virgl | virtio | software (default: auto)
   --ephemeral              Create a temporary CoW overlay (requires --image) and delete on exit
-  --verify-sha256 <file>   Verify target --image or --iso against a .sha256 checksum file
+  --verify-sha256 <file>   Verify target --image and/or --iso against a .sha256 checksum file
   --resolution <WxH>       Display resolution (default: 1280x800)
   --dry-run                Print the resolved QEMU command line without booting
   -h, --help               Show this help message
@@ -53,6 +53,57 @@ parse_ram_mb() {
   fi
 }
 
+lookup_expected_sha256() {
+  local target="$1"
+  local sha_file="$2"
+  local target_base
+  target_base="$(basename -- "$target")"
+
+  python3 - "$sha_file" "$target_base" "$target" <<'PY'
+import os
+import re
+import sys
+
+sha_file, target_base, target_path = sys.argv[1], sys.argv[2], sys.argv[3]
+hex_re = re.compile(r"^[0-9a-fA-F]{64}$")
+entries = []
+bare_hashes = []
+
+with open(sha_file, "r", encoding="utf-8") as fh:
+    for raw in fh:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split(None, 1)
+        digest = parts[0]
+        if not hex_re.fullmatch(digest):
+            print(f"error: Invalid SHA-256 format in {sha_file}", file=sys.stderr)
+            raise SystemExit(1)
+        if len(parts) == 1:
+            bare_hashes.append(digest)
+        else:
+            name = parts[1].lstrip("*").strip()
+            if name.startswith("./"):
+                name = name[2:]
+            entries.append((digest, name, os.path.basename(name)))
+
+if entries:
+    for digest, name, base in entries:
+        if name == target_path or base == target_base:
+            print(digest)
+            raise SystemExit(0)
+    print(f"error: No checksum entry matching '{target_base}' in {sha_file}", file=sys.stderr)
+    raise SystemExit(1)
+
+if len(bare_hashes) == 1:
+    print(bare_hashes[0])
+    raise SystemExit(0)
+
+print(f"error: Invalid or empty checksum file: {sha_file}", file=sys.stderr)
+raise SystemExit(1)
+PY
+}
+
 verify_checksum() {
   local target="$1"
   local sha_file="$2"
@@ -60,7 +111,7 @@ verify_checksum() {
   [[ -f "$target" ]] || die "Target file for checksum verification not found: $target"
 
   local expected actual
-  expected="$(awk '{print $1; exit}' "$sha_file")"
+  expected="$(lookup_expected_sha256 "$target" "$sha_file")"
   [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]] || die "Invalid SHA-256 format in $sha_file"
 
   if (( DRY_RUN )); then
@@ -174,23 +225,40 @@ if (( EPHEMERAL )) && [[ -z "$IMAGE" ]]; then
 fi
 
 if [[ -n "$VERIFY_SHA256" ]]; then
-  verify_target="${IMAGE:-$ISO}"
-  verify_checksum "$verify_target" "$VERIFY_SHA256"
+  if [[ -n "$IMAGE" ]]; then
+    verify_checksum "$IMAGE" "$VERIFY_SHA256"
+  fi
+  if [[ -n "$ISO" ]]; then
+    verify_checksum "$ISO" "$VERIFY_SHA256"
+  fi
 fi
 
 RESOLVED_GPU="$(detect_gpu_mode "$GPU")"
 
-CACHE_BASE="${XDG_CACHE_HOME:-${TMPDIR:-/tmp}}/hornero-playground"
+CACHE_BASE=""
+if [[ -n "${XDG_CACHE_HOME:-}" ]]; then
+  CACHE_BASE="${XDG_CACHE_HOME}/hornero-playground"
+elif [[ -n "${HOME:-}" ]]; then
+  CACHE_BASE="${HOME}/.cache/hornero-playground"
+fi
+
 RUNTIME_DIR=""
 if (( ! DRY_RUN )); then
-  mkdir -p "$CACHE_BASE"
-  RUNTIME_DIR="$(mktemp -d "$CACHE_BASE/vm-XXXXXX")"
+  if [[ -n "$CACHE_BASE" ]]; then
+    (umask 077 && mkdir -p "$CACHE_BASE")
+    chmod 0700 "$CACHE_BASE"
+    RUNTIME_DIR="$(mktemp -d "${CACHE_BASE}/vm-XXXXXX")"
+  else
+    RUNTIME_DIR="$(mktemp -d "${TMPDIR:-/tmp}/hornero-playground-XXXXXX")"
+  fi
+  chmod 0700 "$RUNTIME_DIR"
+  # shellcheck disable=SC2329
   cleanup() {
     rm -rf "$RUNTIME_DIR"
   }
   trap cleanup EXIT
 else
-  RUNTIME_DIR="$CACHE_BASE/vm-dryrun"
+  RUNTIME_DIR="${CACHE_BASE:-${TMPDIR:-/tmp}}/vm-dryrun"
 fi
 
 DISK_TO_BOOT="$IMAGE"
@@ -295,4 +363,6 @@ if (( DRY_RUN )); then
 fi
 
 command -v qemu-system-x86_64 >/dev/null 2>&1 || die "qemu-system-x86_64 is not installed"
-exec "${CMD[@]}"
+# Do not use exec so `trap cleanup EXIT` always deletes ephemeral overlays and OVMF_VARS.
+"${CMD[@]}"
+exit "$?"

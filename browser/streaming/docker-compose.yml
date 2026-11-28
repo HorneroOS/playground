@@ -1,6 +1,6 @@
 services:
   orchestrator:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
     working_dir: /app
     command:
       - python3
@@ -30,10 +30,15 @@ services:
       HORNERO_PG_SESSION_TTL: "${HORNERO_PG_SESSION_TTL:-900}"
       HORNERO_PG_IDLE_TIMEOUT: "${HORNERO_PG_IDLE_TIMEOUT:-300}"
       HORNERO_PG_RATE_LIMIT: "${HORNERO_PG_RATE_LIMIT:-3}"
-      HORNERO_PG_TURNSTILE_SECRET_ENV: HORNERO_TURNSTILE_SECRET
+      HORNERO_PG_REQUIRE_TURNSTILE: "${HORNERO_PG_REQUIRE_TURNSTILE:-true}"
+      HORNERO_PG_TURNSTILE_SECRET_ENV: "${HORNERO_PG_TURNSTILE_SECRET_ENV:-HORNERO_TURNSTILE_SECRET}"
       HORNERO_TURNSTILE_SECRET: "${HORNERO_TURNSTILE_SECRET:-}"
+      HORNERO_PG_TRUST_PROXY_HEADERS: "${HORNERO_PG_TRUST_PROXY_HEADERS:-false}"
+      HORNERO_PG_TRUSTED_PROXY_IPS: "${HORNERO_PG_TRUSTED_PROXY_IPS:-127.0.0.1,::1}"
+      HORNERO_PG_STREAM_PUBLIC_BASE_URL: "${HORNERO_PG_STREAM_PUBLIC_BASE_URL:-}"
     volumes:
-      - ../..:/app:ro
+      - ../orchestrator:/app/browser/orchestrator:ro
+      - ../web-client:/app/browser/web-client:ro
       - "${HORNERO_BASE_IMAGE_DIR:-/var/lib/hornero}:/var/lib/hornero:rw"
     deploy:
       resources:
@@ -43,7 +48,7 @@ services:
     restart: unless-stopped
 
   coturn:
-    image: coturn/coturn:4.6.2-alpine
+    image: coturn/coturn:4.6.2-alpine@sha256:74d898c492f9d9083b9c7e65be0eba6a73e3b05b1c2589edd9d1962c60d31039
     user: "65534:65534"
     read_only: true
     security_opt:
@@ -55,18 +60,32 @@ services:
     ports:
       - "3478:3478/udp"
       - "3478:3478/tcp"
-    command:
-      - -n
-      - --log-file=stdout
-      - --use-auth-secret
-      - --static-auth-secret=${HORNERO_TURN_SHARED_SECRET:?Set HORNERO_TURN_SHARED_SECRET in environment}
-      - --realm=${HORNERO_TURN_REALM:-playground.horneroos.com}
-      - --no-cli
-      - --no-multicast-peers
-      - --denied-peer-ip=10.0.0.0-10.255.255.255
-      - --denied-peer-ip=172.16.0.0-172.31.255.255
-      - --denied-peer-ip=192.168.0.0-192.168.255.255
-      - --denied-peer-ip=169.254.0.0-169.254.255.255
+    environment:
+      HORNERO_TURN_SHARED_SECRET: "${HORNERO_TURN_SHARED_SECRET:?Set HORNERO_TURN_SHARED_SECRET in environment}"
+      HORNERO_TURN_REALM: "${HORNERO_TURN_REALM:-playground.horneroos.com}"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        umask 077
+        printf 'static-auth-secret=%s\n' "$$HORNERO_TURN_SHARED_SECRET" > /tmp/turnserver.conf
+        chmod 0400 /tmp/turnserver.conf
+        exec turnserver -n -c /tmp/turnserver.conf \
+          --log-file=stdout \
+          --use-auth-secret \
+          --realm="$$HORNERO_TURN_REALM" \
+          --no-cli \
+          --no-multicast-peers \
+          --no-loopback-peers \
+          --denied-peer-ip=0.0.0.0-0.255.255.255 \
+          --denied-peer-ip=10.0.0.0-10.255.255.255 \
+          --denied-peer-ip=100.64.0.0-100.127.255.255 \
+          --denied-peer-ip=169.254.0.0-169.254.255.255 \
+          --denied-peer-ip=172.16.0.0-172.31.255.255 \
+          --denied-peer-ip=192.168.0.0-192.168.255.255 \
+          --denied-peer-ip=::1 \
+          --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
+          --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
     deploy:
       resources:
         limits:
@@ -91,6 +110,7 @@ services:
     ports:
       - "127.0.0.1:6080:6080"
     environment:
+      WEBSOCKIFY_BIND_HOST: "${WEBSOCKIFY_BIND_HOST:-127.0.0.1}"
       WAYVNC_TARGET_HOST: "${WAYVNC_TARGET_HOST:-127.0.0.1}"
       WAYVNC_TARGET_PORT: "${WAYVNC_TARGET_PORT:-5900}"
     deploy:

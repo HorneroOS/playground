@@ -77,38 +77,74 @@ EOF
 write_state() {
   local active="$1"
   local prior_dnd="$2"
-  mkdir -p "$STATE_DIR"
+  [[ ! -L "$STATE_DIR" ]] || die "Refusing symlinked state directory: $STATE_DIR"
+  (umask 077 && mkdir -p "$STATE_DIR")
+  chmod 0700 "$STATE_DIR"
   python3 - "$STATE_FILE" "$active" "$prior_dnd" <<'PY'
 import json
+import os
+import secrets
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
-payload = {
-    "active": sys.argv[2] == "true",
-    "prior_dnd": sys.argv[3] == "true",
-}
-path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+if path.is_symlink():
+    print(f"error: Refusing symlinked state file: {path}", file=sys.stderr)
+    raise SystemExit(1)
+
+payload = (
+    json.dumps(
+        {
+            "active": sys.argv[2] == "true",
+            "prior_dnd": sys.argv[3] == "true",
+        },
+        indent=2,
+    )
+    + "\n"
+).encode("utf-8")
+
+dir_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+try:
+    tmp_name = f".{path.name}.tmp.{secrets.token_hex(8)}"
+    tmp_fd = os.open(
+        tmp_name,
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+        0o600,
+        dir_fd=dir_fd,
+    )
+    try:
+        os.fchmod(tmp_fd, 0o600)
+        os.write(tmp_fd, payload)
+    finally:
+        os.close(tmp_fd)
+    os.replace(tmp_name, path.name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+finally:
+    os.close(dir_fd)
 PY
 }
 
 read_state_field() {
   local field="$1"
   local default_val="$2"
+  if [[ -L "$STATE_FILE" ]]; then
+    die "Refusing symlinked state file: $STATE_FILE"
+  fi
   if [[ ! -f "$STATE_FILE" ]]; then
     printf '%s\n' "$default_val"
     return 0
   fi
   python3 - "$STATE_FILE" "$field" "$default_val" <<'PY'
 import json
+import os
 import sys
-from pathlib import Path
 
-path = Path(sys.argv[1])
+path = sys.argv[1]
 field = sys.argv[2]
 default_val = sys.argv[3]
 try:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "r", encoding="utf-8") as handle:
+        data = json.load(handle)
 except (OSError, json.JSONDecodeError):
     print(default_val)
     raise SystemExit(0)

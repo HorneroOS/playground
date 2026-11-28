@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +28,7 @@ class OrchestratorConfig:
     egress_mode: str = "restrict"
     streaming_backend: str = "webrtc"
     turnstile_secret_env: str | None = None
+    require_turnstile: bool = False
     base_image_path: Path = Path("/var/lib/hornero/horneroos.qcow2")
     overlay_dir: Path = Path("/var/lib/hornero/overlays")
     ovmf_code_path: Path = Path("/usr/share/OVMF/x64/OVMF_CODE.4m.fd")
@@ -36,6 +38,9 @@ class OrchestratorConfig:
     static_dir: Path = _default_static_dir()
     stream_public_base_url: str = ""
     trust_proxy_headers: bool = False
+    trusted_proxy_ips: tuple[str, ...] = ("127.0.0.1", "::1")
+    metrics_bearer_token_env: str | None = None
+    max_concurrent_http_requests: int = 32
     dry_run: bool = False
 
     def __post_init__(self) -> None:
@@ -57,3 +62,7 @@ class OrchestratorConfig:
             raise ValueError(f"Unsupported streaming_backend: {self.streaming_backend}")
         if not (0 <= self.port <= 65535):
             raise ValueError("port must be in 0..65535")
+        if self.max_concurrent_http_requests < 1:
+            raise ValueError("max_concurrent_http_requests must be >= 1")
+        for entry in self.trusted_proxy_ips:
+            ipaddress.ip_network(entry, strict=False)

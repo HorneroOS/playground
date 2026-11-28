@@ -8,6 +8,7 @@ from hornero_playground.config import OrchestratorConfig
 from hornero_playground.hypervisor import DryRunHypervisorAdapter, QemuKvmAdapter
 from hornero_playground.manager import (
     CapacityExceededError,
+    InvalidRequestError,
     RateLimitExceededError,
     SessionManager,
     SessionNotFoundError,
@@ -218,3 +219,119 @@ def test_qemu_argv_uses_qa_cgroup_and_virgl_conventions(tmp_path: Path) -> None:
     assert "egl-headless,gl=on" in argv
     assert "restrict=on" in joined
     assert "hornero_playground_active_sessions" in make_manager(tmp_path)[0].prometheus_metrics()
+
+
+def test_turnstile_non_string_and_fail_closed_behavior(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MISSING_TURNSTILE_SECRET", raising=False)
+    mgr_missing, _, _ = make_manager(tmp_path, turnstile_env="MISSING_TURNSTILE_SECRET")
+    with pytest.raises(TurnstileRequiredError):
+        mgr_missing.create_session(
+            client_ip="198.51.100.9", edition="desktop", turnstile_token="tok"
+        )
+
+    cfg_req = OrchestratorConfig(
+        base_image_path=tmp_path / "base.qcow2",
+        overlay_dir=tmp_path / "overlays",
+        require_turnstile=True,
+        dry_run=True,
+    )
+    mgr_req = SessionManager(cfg_req, hypervisor=DryRunHypervisorAdapter())
+    with pytest.raises(TurnstileRequiredError):
+        mgr_req.create_session(client_ip="198.51.100.9", edition="desktop", turnstile_token="tok")
+
+    monkeypatch.setenv("TEST_TURNSTILE_SECRET", "dummy-secret")
+    mgr, _, _ = make_manager(tmp_path, turnstile_env="TEST_TURNSTILE_SECRET")
+    with pytest.raises(InvalidRequestError):
+        mgr.create_session(
+            client_ip="198.51.100.9",
+            edition="desktop",
+            turnstile_token=123,  # type: ignore[arg-type]
+        )
+
+
+def test_lock_released_during_turnstile_and_hypervisor_spawn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+
+    monkeypatch.setenv("TEST_TURNSTILE_SECRET", "dummy-secret")
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_verifier(_secret: str, _token: str, _ip: str) -> bool:
+        entered.set()
+        assert release.wait(timeout=3)
+        return True
+
+    mgr, _, _ = make_manager(
+        tmp_path,
+        turnstile_env="TEST_TURNSTILE_SECRET",
+        verifier=slow_verifier,
+    )
+    out: dict = {}
+
+    def _worker() -> None:
+        out["session"] = mgr.create_session(
+            client_ip="198.51.100.20", edition="desktop", turnstile_token="ok"
+        )
+
+    t = threading.Thread(target=_worker)
+    t.start()
+    try:
+        assert entered.wait(timeout=2)
+        # Lock must NOT be held while Turnstile I/O is blocked
+        snap = mgr.metrics_snapshot()
+        assert snap["active_sessions"] == 0
+    finally:
+        release.set()
+        t.join(timeout=3)
+    assert out["session"]["edition"] == "desktop"
+
+
+def test_ip_rate_limit_buckets_pruned_when_expired(tmp_path: Path) -> None:
+    mgr, _, clk = make_manager(tmp_path, max_sessions=5, rate_limit=2)
+    s1 = mgr.create_session(client_ip="203.0.113.50", edition="desktop")
+    mgr.terminate_session(s1["session_id"], s1["token"])
+    assert "203.0.113.50" in mgr._ip_requests
+    clk.advance(3601)
+    mgr.reap_expired()
+    assert "203.0.113.50" not in mgr._ip_requests
+
+
+def test_hypervisor_cleanup_on_start_error_and_filtered_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import subprocess
+
+    base_img = tmp_path / "base.qcow2"
+    base_img.write_bytes(b"qcow2")
+    overlay_dir = tmp_path / "overlays"
+    cfg = OrchestratorConfig(
+        egress_mode="filtered",
+        base_image_path=base_img,
+        overlay_dir=overlay_dir,
+    )
+    adapter = QemuKvmAdapter(use_systemd_scope=False)
+    argv = adapter.build_qemu_argv(
+        session_id="0123456789abcdef",
+        edition="desktop",
+        overlay_path=overlay_dir / "0123456789abcdef" / "disk.qcow2",
+        vars_path=None,
+        qmp_sock=tmp_path / "qmp.sock",
+        serial_log=tmp_path / "serial.log",
+        stream_port=26001,
+        config=cfg,
+    )
+    assert "guestfwd=tcp:10.0.2.2:8080-cmd:/bin/false" in " ".join(argv)
+    assert "guestfwd=tcp:10.0.2.2:6080-cmd:/bin/false" in " ".join(argv)
+    assert "egress_mode='filtered'" in caplog.text
+
+    def boom(*_args, **_kwargs):
+        raise subprocess.CalledProcessError(1, ["qemu-img"])
+
+    monkeypatch.setattr(subprocess, "run", boom)
+    with pytest.raises(subprocess.CalledProcessError):
+        adapter.start_session("0123456789abcdef", "desktop", cfg)
+    assert not (overlay_dir / "0123456789abcdef").exists()

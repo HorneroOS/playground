@@ -47,6 +47,22 @@ variable "admin_cidrs" {
   description = "Operator CIDR blocks permitted to reach SSH port 22."
   type        = list(string)
   default     = []
+
+  validation {
+    condition     = !contains(var.admin_cidrs, "0.0.0.0/0") && !contains(var.admin_cidrs, "::/0")
+    error_message = "admin_cidrs must not include 0.0.0.0/0 or ::/0."
+  }
+}
+
+variable "wireguard_cidrs" {
+  description = "Optional CIDR blocks permitted to reach WireGuard UDP port 51820."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = !contains(var.wireguard_cidrs, "0.0.0.0/0") && !contains(var.wireguard_cidrs, "::/0")
+    error_message = "wireguard_cidrs must not include 0.0.0.0/0 or ::/0."
+  }
 }
 
 variable "cloudflare_account_id" {

@@ -49,4 +49,9 @@ variable "admin_cidrs" {
   description = "Operator CIDR blocks permitted to SSH."
   type        = list(string)
   default     = []
+
+  validation {
+    condition     = !contains(var.admin_cidrs, "0.0.0.0/0") && !contains(var.admin_cidrs, "::/0")
+    error_message = "admin_cidrs must not include 0.0.0.0/0 or ::/0."
+  }
 }

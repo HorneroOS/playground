@@ -44,11 +44,31 @@ die() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --name) VM_NAME="$2"; shift 2 ;;
-    --image) IMAGE="$2"; shift 2 ;;
-    --out-vdi) OUT_VDI="$2"; shift 2 ;;
-    --ram-mb) RAM_MB="$2"; shift 2 ;;
-    --cpus) CPUS="$2"; shift 2 ;;
+    --name)
+      [[ $# -ge 2 ]] || die "--name requires a value"
+      VM_NAME="$2"
+      shift 2
+      ;;
+    --image)
+      [[ $# -ge 2 ]] || die "--image requires a path"
+      IMAGE="$2"
+      shift 2
+      ;;
+    --out-vdi)
+      [[ $# -ge 2 ]] || die "--out-vdi requires a path"
+      OUT_VDI="$2"
+      shift 2
+      ;;
+    --ram-mb)
+      [[ $# -ge 2 ]] || die "--ram-mb requires a value"
+      RAM_MB="$2"
+      shift 2
+      ;;
+    --cpus)
+      [[ $# -ge 2 ]] || die "--cpus requires a count"
+      CPUS="$2"
+      shift 2
+      ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $1" ;;

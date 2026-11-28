@@ -23,16 +23,79 @@ write_files:
     permissions: "0644"
     content: |
       table inet hornero_egress_guard {
+        chain input {
+          type filter hook input priority 0; policy drop;
+          iifname "lo" accept
+          ct state established,related accept
+          meta l4proto { icmp, ipv6-icmp } accept
+%{ for cidr in admin_cidrs ~}
+%{ if strcontains(cidr, ":") ~}
+          ip6 saddr ${cidr} tcp dport 22 accept
+%{ else ~}
+          ip saddr ${cidr} tcp dport 22 accept
+%{ endif ~}
+%{ endfor ~}
+%{ for cidr in wireguard_cidrs ~}
+%{ if strcontains(cidr, ":") ~}
+          ip6 saddr ${cidr} udp dport 51820 accept
+%{ else ~}
+          ip saddr ${cidr} udp dport 51820 accept
+%{ endif ~}
+%{ endfor ~}
+          tcp dport 3478 accept
+          udp dport 3478 accept
+        }
+
         chain output {
           type filter hook output priority 0; policy accept;
-          # Block link-local IMDS, RFC1918 lateral movement, and outbound SMTP abuse
-          ip daddr 169.254.169.254 drop
+          oifname "lo" accept
+          oifname "docker0" accept
+          oifname "br-*" accept
+          meta l4proto ipv6-icmp accept
+          # Block link-local IMDS (169.254.169.254), CGNAT, RFC1918, IPv6 link-local/ULA, and outbound SMTP abuse
+          ip daddr 169.254.0.0/16 drop
+          ip daddr 100.64.0.0/10 drop
           ip daddr 10.0.0.0/8 drop
           ip daddr 172.16.0.0/12 drop
           ip daddr 192.168.0.0/16 drop
+          ip6 daddr fe80::/10 drop
+          ip6 daddr fc00::/7 drop
+          tcp dport { 25, 465, 587 } drop
+        }
+
+        chain forward {
+          type filter hook forward priority 0; policy accept;
+          ct state established,related accept
+          iifname "docker0" oifname "docker0" accept
+          iifname "br-*" oifname "br-*" accept
+          meta l4proto ipv6-icmp accept
+          # Block container/VM egress to link-local IMDS, CGNAT, RFC1918, IPv6 link-local/ULA, and SMTP
+          ip daddr 169.254.0.0/16 drop
+          ip daddr 100.64.0.0/10 drop
+          ip daddr 10.0.0.0/8 drop
+          ip daddr 172.16.0.0/12 drop
+          ip daddr 192.168.0.0/16 drop
+          ip6 daddr fe80::/10 drop
+          ip6 daddr fc00::/7 drop
           tcp dport { 25, 465, 587 } drop
         }
       }
+
+  - path: /etc/nftables.conf
+    permissions: "0644"
+    content: |
+      #!/usr/sbin/nft -f
+      flush ruleset
+      include "/etc/nftables.d/*.nft"
+
+  - path: /etc/ssh/sshd_config.d/99-hornero-hardening.conf
+    permissions: "0644"
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      X11Forwarding no
 
   - path: /etc/hornero-playground/orchestrator.env
     permissions: "0640"
@@ -51,6 +114,9 @@ write_files:
 runcmd:
   - sysctl --system
   - sh -c 'if [ -w /sys/kernel/mm/ksm/run ]; then echo 1 > /sys/kernel/mm/ksm/run; fi'
-  - nft -f /etc/nftables.d/hornero-playground.nft
+  - nft -c -f /etc/nftables.conf
+  - systemctl enable --now nftables
+  - systemctl restart nftables
+  - sh -c 'sshd -t && (systemctl reload ssh || systemctl reload sshd || true)'
   - mkdir -p /var/lib/hornero/overlays
   - chown -R 65532:65532 /var/lib/hornero

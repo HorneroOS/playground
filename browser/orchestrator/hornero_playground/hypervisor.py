@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import contextlib
+import logging
+import os
 import re
 import shutil
 import socket
@@ -14,6 +16,7 @@ from typing import Protocol
 from hornero_playground.config import ALLOWED_EDITIONS, OrchestratorConfig
 
 SESSION_ID_RE = re.compile(r"^[a-f0-9]{16,32}$")
+LOGGER = logging.getLogger("hornero_playground.hypervisor")
 
 
 def _free_local_port() -> int:
@@ -41,6 +44,7 @@ class VmHandle:
     argv: tuple[str, ...]
     pid: int | None = None
     process: subprocess.Popen[bytes] | None = field(default=None, repr=False)
+    overlay_root: Path | None = None
 
 
 class HypervisorAdapter(Protocol):
@@ -96,9 +100,19 @@ class QemuKvmAdapter:
                 ]
             )
 
-        netdev = f"user,id=net0,hostfwd=tcp:127.0.0.1:{stream_port}-:5900"
         if config.egress_mode == "restrict":
             netdev = f"user,id=net0,restrict=on,hostfwd=tcp:127.0.0.1:{stream_port}-:5900"
+        else:
+            LOGGER.warning(
+                "egress_mode='filtered' allows SLIRP egress; host nftables/netns isolation is "
+                "required and host loopback 10.0.2.2:{%s,6080} ports are blocked via guestfwd",
+                config.port,
+            )
+            netdev = (
+                f"user,id=net0,hostfwd=tcp:127.0.0.1:{stream_port}-:5900,"
+                f"guestfwd=tcp:10.0.2.2:{config.port}-cmd:/bin/false,"
+                "guestfwd=tcp:10.0.2.2:6080-cmd:/bin/false"
+            )
 
         argv.extend(
             [
@@ -152,60 +166,66 @@ class QemuKvmAdapter:
         self, session_id: str, edition: str, config: OrchestratorConfig
     ) -> VmHandle:
         _validate_identifiers(session_id, edition)
+        if not config.base_image_path.is_file():
+            raise FileNotFoundError(f"Base QCOW2 image not found: {config.base_image_path}")
+
         overlay_root = config.overlay_dir.resolve()
         overlay_root.mkdir(parents=True, exist_ok=True)
         session_dir = (overlay_root / session_id).resolve()
         if not session_dir.is_relative_to(overlay_root):
             raise ValueError("Overlay path escaped overlay_dir")
-        session_dir.mkdir(parents=True, exist_ok=True)
+        session_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(session_dir, 0o700)
 
         overlay_path = session_dir / "disk.qcow2"
         qmp_sock = session_dir / "qmp.sock"
         serial_log = session_dir / "serial.log"
         vars_path: Path | None = None
 
-        if not config.base_image_path.is_file():
-            raise FileNotFoundError(f"Base QCOW2 image not found: {config.base_image_path}")
+        try:
+            subprocess.run(
+                [
+                    "qemu-img",
+                    "create",
+                    "-q",
+                    "-f",
+                    "qcow2",
+                    "-F",
+                    "qcow2",
+                    "-b",
+                    str(config.base_image_path),
+                    str(overlay_path),
+                ],
+                check=True,
+                shell=False,
+            )
 
-        subprocess.run(
-            [
-                "qemu-img",
-                "create",
-                "-q",
-                "-f",
-                "qcow2",
-                "-F",
-                "qcow2",
-                "-b",
-                str(config.base_image_path),
-                str(overlay_path),
-            ],
-            check=True,
-            shell=False,
-        )
+            if config.ovmf_code_path.is_file() and config.ovmf_vars_template.is_file():
+                vars_path = session_dir / "OVMF_VARS.4m.fd"
+                shutil.copyfile(config.ovmf_vars_template, vars_path)
 
-        if config.ovmf_code_path.is_file() and config.ovmf_vars_template.is_file():
-            vars_path = session_dir / "OVMF_VARS.4m.fd"
-            shutil.copyfile(config.ovmf_vars_template, vars_path)
+            stream_port = _free_local_port()
+            argv = self.build_qemu_argv(
+                session_id=session_id,
+                edition=edition,
+                overlay_path=overlay_path,
+                vars_path=vars_path,
+                qmp_sock=qmp_sock,
+                serial_log=serial_log,
+                stream_port=stream_port,
+                config=config,
+            )
+            proc = subprocess.Popen(
+                argv,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                shell=False,
+            )
+        except Exception:
+            shutil.rmtree(session_dir, ignore_errors=True)
+            raise
 
-        stream_port = _free_local_port()
-        argv = self.build_qemu_argv(
-            session_id=session_id,
-            edition=edition,
-            overlay_path=overlay_path,
-            vars_path=vars_path,
-            qmp_sock=qmp_sock,
-            serial_log=serial_log,
-            stream_port=stream_port,
-            config=config,
-        )
-        proc = subprocess.Popen(
-            argv,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            shell=False,
-        )
         return VmHandle(
             session_id=session_id,
             edition=edition,
@@ -215,6 +235,7 @@ class QemuKvmAdapter:
             argv=tuple(argv),
             pid=proc.pid,
             process=proc,
+            overlay_root=overlay_root,
         )
 
     def stop_session(self, handle: VmHandle) -> None:
@@ -227,7 +248,23 @@ class QemuKvmAdapter:
                 with contextlib.suppress(OSError):
                     handle.process.kill()
                     handle.process.wait(timeout=3)
-        session_dir = handle.overlay_path.parent
+
+        if "systemd-run" in handle.argv and shutil.which("systemctl") is not None:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(
+                    ["systemctl", "--user", "stop", f"hornero-pg-{handle.session_id}.scope"],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                )
+
+        session_dir = handle.overlay_path.parent.resolve()
+        if handle.overlay_root is not None:
+            overlay_root = handle.overlay_root.resolve()
+            if not session_dir.is_relative_to(overlay_root) or session_dir == overlay_root:
+                LOGGER.error("Refusing to remove session_dir outside overlay_root: %s", session_dir)
+                return
         shutil.rmtree(session_dir, ignore_errors=True)
 
 
@@ -268,6 +305,7 @@ class DryRunHypervisorAdapter:
             argv=tuple(argv),
             pid=None,
             process=None,
+            overlay_root=config.overlay_dir,
         )
         self.started.append(handle)
         return handle

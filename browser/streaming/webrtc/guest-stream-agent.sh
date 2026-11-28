@@ -3,8 +3,8 @@
 # Uses xdg-desktop-portal screencast node + GStreamer pipewiresrc + webrtcbin/whip.
 set -euo pipefail
 
-SIGNALING_URL="${HORNERO_WEBRTC_SIGNALING:-ws://127.0.0.1:8443/ws}"
-STUN_SERVER="${HORNERO_STUN_SERVER:-stun://stun.l.google.com:19302}"
+SIGNALING_URL="${HORNERO_WEBRTC_SIGNALING:-wss://127.0.0.1:8443/ws}"
+STUN_SERVER="${HORNERO_STUN_SERVER:-stun://127.0.0.1:3478}"
 TARGET_FPS="${HORNERO_STREAM_FPS:-60}"
 DRY_RUN=0
 
@@ -15,8 +15,8 @@ Usage: guest-stream-agent.sh [OPTIONS]
 Start the HorneroOS guest-side Wayland + PipeWire Opus WebRTC pipeline.
 
 Options:
-  --signaling <url>   WebRTC signaling / WHIP endpoint URL
-  --stun <url>        STUN server URI (default: stun://stun.l.google.com:19302)
+  --signaling <url>   WebRTC signaling / WHIP endpoint URL (default: wss://127.0.0.1:8443/ws)
+  --stun <url>        STUN server URI (default: stun://127.0.0.1:3478)
   --fps <rate>        Target video frame rate (default: 60)
   --dry-run           Print the GStreamer pipeline without executing
   -h, --help          Show this help message
@@ -30,9 +30,21 @@ die() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --signaling) SIGNALING_URL="$2"; shift 2 ;;
-    --stun) STUN_SERVER="$2"; shift 2 ;;
-    --fps) TARGET_FPS="$2"; shift 2 ;;
+    --signaling)
+      [[ $# -ge 2 ]] || die "--signaling requires a URL"
+      SIGNALING_URL="$2"
+      shift 2
+      ;;
+    --stun)
+      [[ $# -ge 2 ]] || die "--stun requires a URI"
+      STUN_SERVER="$2"
+      shift 2
+      ;;
+    --fps)
+      [[ $# -ge 2 ]] || die "--fps requires a frame rate"
+      TARGET_FPS="$2"
+      shift 2
+      ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $1" ;;
@@ -40,6 +52,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ "$TARGET_FPS" =~ ^[1-9][0-9]*$ ]] || die "Invalid --fps value: $TARGET_FPS"
+[[ "$SIGNALING_URL" =~ ^wss?:// ]] || die "Invalid --signaling URL (expected wss:// or ws://): $SIGNALING_URL"
 
 # GStreamer pipeline: Wayland PipeWire screencast + PipeWire Opus audio -> WebRTC
 GST_ARGS=(

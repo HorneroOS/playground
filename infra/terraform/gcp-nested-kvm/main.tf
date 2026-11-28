@@ -32,7 +32,8 @@ resource "google_compute_firewall" "deny_imds_and_rfc1918_egress" {
   }
 
   destination_ranges = [
-    "169.254.169.254/32",
+    "169.254.0.0/16",
+    "100.64.0.0/10",
     "10.0.0.0/8",
     "172.16.0.0/12",
     "192.168.0.0/16",
@@ -124,7 +125,63 @@ resource "google_compute_instance" "nested_kvm_worker" {
   }
 
   metadata = {
-    enable-oslogin = "TRUE"
-    hornero-slots  = tostring(var.max_concurrent_sessions)
+    enable-oslogin         = "TRUE"
+    block-project-ssh-keys = "TRUE"
+    serial-port-enable     = "FALSE"
+    hornero-slots          = tostring(var.max_concurrent_sessions)
   }
+
+  metadata_startup_script = <<-EOT
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get install -y -qq nftables
+    mkdir -p /etc/nftables.d
+    cat <<'EOF' > /etc/nftables.d/hornero-playground.nft
+    table inet hornero_egress_guard {
+      chain output {
+        type filter hook output priority 0; policy accept;
+        oifname "lo" accept
+        oifname "docker0" accept
+        oifname "br-*" accept
+        meta l4proto ipv6-icmp accept
+        # Prevent non-root QEMU/container processes from reaching GCE IMDS (169.254.169.254)
+        meta skuid != 0 ip daddr 169.254.0.0/16 drop
+        ip daddr 100.64.0.0/10 drop
+        ip daddr 10.0.0.0/8 drop
+        ip daddr 172.16.0.0/12 drop
+        ip daddr 192.168.0.0/16 drop
+        ip6 daddr fe80::/10 drop
+        ip6 daddr fc00::/7 drop
+        tcp dport { 25, 465, 587 } drop
+      }
+
+      chain forward {
+        type filter hook forward priority 0; policy accept;
+        ct state established,related accept
+        iifname "docker0" oifname "docker0" accept
+        iifname "br-*" oifname "br-*" accept
+        meta l4proto ipv6-icmp accept
+        # Block all bridged/routed QEMU/container traffic to GCE IMDS (169.254.169.254), RFC1918, CGNAT, IPv6 link-local/ULA, and SMTP
+        ip daddr 169.254.0.0/16 drop
+        ip daddr 100.64.0.0/10 drop
+        ip daddr 10.0.0.0/8 drop
+        ip daddr 172.16.0.0/12 drop
+        ip daddr 192.168.0.0/16 drop
+        ip6 daddr fe80::/10 drop
+        ip6 daddr fc00::/7 drop
+        tcp dport { 25, 465, 587 } drop
+      }
+    }
+    EOF
+    cat <<'EOF' > /etc/nftables.conf
+    #!/usr/sbin/nft -f
+    flush ruleset
+    include "/etc/nftables.d/*.nft"
+    EOF
+    nft -c -f /etc/nftables.conf
+    systemctl enable --now nftables
+    systemctl restart nftables
+  EOT
 }
