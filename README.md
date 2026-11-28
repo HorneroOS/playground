@@ -54,7 +54,7 @@ HorneroOS/playground
   --ephemeral
 
 # Or boot the official Live ISO (UEFI OVMF + VirtIO)
-./launchers/qemu/hornero-vm-run.sh --iso /path/to/horneroos-2026.11-preview42-x86_64.iso
+./launchers/qemu/hornero-vm-run.sh --iso /path/to/horneroos-2026.11-x86_64.iso
 
 # Preview exact QEMU + systemd-run arguments without booting
 ./launchers/qemu/hornero-vm-run.sh --image /path/to/horneroos.qcow2 --dry-run
@@ -144,7 +144,7 @@ Each active HorneroOS desktop session needs **2–4 vCPU threads and 4 GiB RAM**
 1. **No client-side WASM `x86_64` Wayland desktop:** `v86`/`WebVM` are 32-bit or non-KMS userland; `v86_64` lacks VirGL and cannot run Arch + Hyprland/Niri + Quickshell interactively in-browser.
 2. **Physical hardware vs. virtualized Playground sessions:** HorneroOS (`desktop`, `studio`, `gaming`) is daily-driven in production on physical machines alongside full UEFI and Legacy BIOS KVM validation; however, Playground sessions run on virtualized QEMU/KVM hardware and do not certify an arbitrary visitor's bare-metal GPU, Wi-Fi, or audio peripherals.
 3. **Egress & abuse controls:** Browser sessions default to `netdev user,restrict=on` (isolated guest networking) with per-IP sliding-window rate limits, strict session TTLs, and optional Cloudflare Turnstile verification.
-4. **Published artifact boundary:** The current signed `v0.2.0-preview42` Live ISO (`horneroos-2026.11-preview42-x86_64.iso`, `3.3 GiB`) and preinstalled Desktop QCOW2 (`horneroos-0.2.0-preview42-desktop-qemu-x86_64.qcow2.zst`, `2.61 GiB`) are hosted on Vercel Blob (exceeding GitHub Releases' 2 GiB per-asset cap). Always verify `.sha256` and GPG signatures (key `FCFBEE43925AB5429362278AE59EAB44AA2498DC`) before booting downloaded artifacts.
+4. **Published artifact boundary:** The current signed `v0.2.0` offline-capable Live ISO (`horneroos-2026.11-x86_64.iso`, `6.55 GiB` / `7.0 GB`) and preinstalled Desktop QCOW2 (`horneroos-0.2.0-desktop-qemu-x86_64.qcow2.zst`, `1.88 GiB` / `2.0 GB`) are hosted on Vercel Blob (the ISO exceeds GitHub Releases' 2 GiB per-asset cap). Always verify `.sha256` and GPG signatures (key `FCFBEE43925AB5429362278AE59EAB44AA2498DC`) before booting downloaded artifacts.
 
 ---
 
