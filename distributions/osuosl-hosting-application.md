@@ -15,7 +15,7 @@
 
 HorneroOS requests community open-source hosting support from OSUOSL for two high-leverage needs:
 
-1. **Official Artifact Mirroring & Release Distribution:** Hosting signed Archiso Live ISOs (~2.7–3.5 GiB) and official preinstalled QCOW2 virtual machine images (`horneroos-<ver>-desktop-qemu-x86_64.qcow2.zst` + `.sha256` + `.sig`), avoiding GitHub Releases' 2 GiB per-asset limit.
+1. **Official Artifact Mirroring & Release Distribution:** Hosting signed Archiso Live ISOs (e.g., `v0.2.0-preview42` at `3.3 GiB`) and official preinstalled QCOW2 virtual machine images (`horneroos-0.2.0-preview42-desktop-qemu-x86_64.qcow2.zst` at `2.61 GiB` + `.sha256` + `.sig`), avoiding GitHub Releases' 2 GiB per-asset limit.
 2. **KVM Build / Acceptance Runner (or Small Pilot Node):** An `x86_64` KVM-capable VM or bare-metal slice (16–32 GiB RAM, 8+ vCPUs, 200+ GiB SSD) to run automated `HorneroOS/installer` QCOW2/ISO builds and `HorneroOS/qa` graphical acceptance suites on release candidates without relying on a maintainer's personal laptop.
 
 ## Operational Readiness & Security Posture
