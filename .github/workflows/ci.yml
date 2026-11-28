@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dev tools
+        run: python -m pip install --upgrade pip && pip install ".[dev]"
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Pytest
+        run: pytest -q
+
+      - name: ShellCheck
+        run: |
+          shellcheck \
+            launchers/qemu/hornero-vm-run.sh \
+            launchers/libvirt/hornero-libvirt-import.sh \
+            launchers/quickemu/quickget-horneroos.snippet.sh \
+            launchers/utm/build-utm-bundle.sh \
+            launchers/virtualbox/hornero-vbox-import.sh \
+            launchers/vmware/hornero-vmware-convert.sh \
+            demo/apply-demo-overlay.sh \
+            demo/hornero-presenter \
+            browser/streaming/webrtc/guest-stream-agent.sh \
+            browser/streaming/novnc/start-wayvnc-bridge.sh
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive infra/terraform

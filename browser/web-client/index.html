@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HorneroOS Playground — Ephemeral KVM Session</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">H</span>
+      <div>
+        <h1>HorneroOS Playground</h1>
+        <p class="subtitle">Ephemeral x86_64 KVM Session &bull; Real Wayland + Quickshell</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="capability-badge" class="badge badge-neutral">Idle</span>
+      <span id="ttl-countdown" class="countdown" aria-live="polite">--:--</span>
+      <button id="theme-toggle" type="button" class="btn btn-ghost">Signal Day</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls-panel" aria-label="Session Controls">
+      <div class="field-group">
+        <label for="edition-select">Edition (Preview)</label>
+        <select id="edition-select">
+          <option value="desktop">Desktop (Hyprland / Niri + Quickshell)</option>
+          <option value="studio">Studio (Creator &amp; Audio Preview)</option>
+          <option value="gaming">Gaming (Proton &amp; Controller Preview)</option>
+        </select>
+      </div>
+
+      <div class="button-row">
+        <button id="launch-btn" type="button" class="btn btn-primary">Launch Ephemeral VM</button>
+        <button id="reset-btn" type="button" class="btn btn-danger" disabled>Disconnect &amp; Wipe</button>
+      </div>
+
+      <div class="button-row secondary-controls">
+        <button id="fullscreen-btn" type="button" class="btn btn-ghost" disabled>Fullscreen</button>
+        <button id="audio-btn" type="button" class="btn btn-ghost" disabled>Audio: On</button>
+        <button id="clipboard-btn" type="button" class="btn btn-ghost" disabled>Clipboard: Sync</button>
+      </div>
+
+      <div id="status-banner" class="status-banner" role="status">
+        Select an edition and launch an isolated CoW KVM session. Every session is wiped automatically when the TTL expires or you disconnect.
+      </div>
+    </section>
+
+    <section id="viewport-shell" class="panel viewport-shell" aria-label="Remote VM Viewport">
+      <div id="viewport-empty" class="viewport-placeholder">
+        <h2>No Active VM Session</h2>
+        <p>
+          Browser sessions boot a real <code>x86_64</code> HorneroOS QCOW2 overlay inside QEMU/KVM.
+          Nothing runs in JavaScript simulation.
+        </p>
+        <ul class="truth-list">
+          <li><strong>WebRTC primary:</strong> 60 FPS Wayland + PipeWire Opus audio + VirGL 3D.</li>
+          <li><strong>noVNC fallback:</strong> Silent, reduced frame rate on compositor animations.</li>
+          <li><strong>Isolation:</strong> Egress restricted by default; overlay disk destroyed on exit.</li>
+        </ul>
+      </div>
+
+      <div id="viewport-active" class="viewport-active hidden">
+        <video id="webrtc-video" class="stream-video hidden" autoplay playsinline></video>
+        <iframe id="novnc-frame" class="stream-frame hidden" title="HorneroOS noVNC stream" sandbox="allow-scripts allow-same-origin"></iframe>
+        <div id="stream-diagnostics" class="stream-diagnostics">
+          <h3>Session Provisioned</h3>
+          <dl class="diag-grid">
+            <dt>Session ID</dt><dd id="diag-session-id">-</dd>
+            <dt>Edition</dt><dd id="diag-edition">-</dd>
+            <dt>Backend</dt><dd id="diag-backend">-</dd>
+            <dt>Stream Endpoint</dt><dd id="diag-stream-url">-</dd>
+          </dl>
+          <p id="diag-note" class="diag-note"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

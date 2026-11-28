@@ -1,0 +1,101 @@
+services:
+  orchestrator:
+    image: python:3.12-slim
+    working_dir: /app
+    command:
+      - python3
+      - -m
+      - hornero_playground
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --backend
+      - "${HORNERO_PG_BACKEND:-webrtc}"
+      - --egress-mode
+      - "${HORNERO_PG_EGRESS_MODE:-restrict}"
+    user: "65532:65532"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      PYTHONPATH: /app/browser/orchestrator
+      HORNERO_PG_MAX_SESSIONS: "${HORNERO_PG_MAX_SESSIONS:-8}"
+      HORNERO_PG_SESSION_TTL: "${HORNERO_PG_SESSION_TTL:-900}"
+      HORNERO_PG_IDLE_TIMEOUT: "${HORNERO_PG_IDLE_TIMEOUT:-300}"
+      HORNERO_PG_RATE_LIMIT: "${HORNERO_PG_RATE_LIMIT:-3}"
+      HORNERO_PG_TURNSTILE_SECRET_ENV: HORNERO_TURNSTILE_SECRET
+      HORNERO_TURNSTILE_SECRET: "${HORNERO_TURNSTILE_SECRET:-}"
+    volumes:
+      - ../..:/app:ro
+      - "${HORNERO_BASE_IMAGE_DIR:-/var/lib/hornero}:/var/lib/hornero:rw"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 512M
+    restart: unless-stopped
+
+  coturn:
+    image: coturn/coturn:4.6.2-alpine
+    user: "65534:65534"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+    command:
+      - -n
+      - --log-file=stdout
+      - --use-auth-secret
+      - --static-auth-secret=${HORNERO_TURN_SHARED_SECRET:?Set HORNERO_TURN_SHARED_SECRET in environment}
+      - --realm=${HORNERO_TURN_REALM:-playground.horneroos.com}
+      - --no-cli
+      - --no-multicast-peers
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    restart: unless-stopped
+
+  novnc-fallback:
+    build:
+      context: ./novnc
+      dockerfile: Dockerfile
+    profiles:
+      - novnc-fallback
+    user: "65532:65532"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    ports:
+      - "127.0.0.1:6080:6080"
+    environment:
+      WAYVNC_TARGET_HOST: "${WAYVNC_TARGET_HOST:-127.0.0.1}"
+      WAYVNC_TARGET_PORT: "${WAYVNC_TARGET_PORT:-5900}"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    restart: unless-stopped

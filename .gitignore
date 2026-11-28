@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# VM images, disks, overlays, and runtime state
+*.qcow2
+*.img
+*.raw
+*.iso
+*.vdi
+*.vmdk
+*.ova
+*.ovf
+*.fd
+*.sock
+*.pid
+*.log
+*.utm/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+override.tf
+override.tf.json
+
+# Secrets & env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editors & OS
+.DS_Store
+.vscode/
+.idea/

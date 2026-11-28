@@ -1,0 +1,276 @@
+"""Hypervisor adapters for launching ephemeral HorneroOS KVM sessions."""
+
+from __future__ import annotations
+
+import contextlib
+import re
+import shutil
+import socket
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+from hornero_playground.config import ALLOWED_EDITIONS, OrchestratorConfig
+
+SESSION_ID_RE = re.compile(r"^[a-f0-9]{16,32}$")
+
+
+def _free_local_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def _validate_identifiers(session_id: str, edition: str) -> None:
+    if not SESSION_ID_RE.fullmatch(session_id):
+        raise ValueError(f"Invalid session_id: {session_id!r}")
+    if edition not in ALLOWED_EDITIONS:
+        raise ValueError(f"Invalid edition: {edition!r}")
+
+
+@dataclass(slots=True)
+class VmHandle:
+    """Handle to a running or dry-run VM session."""
+
+    session_id: str
+    edition: str
+    overlay_path: Path
+    vars_path: Path | None
+    stream_port: int
+    argv: tuple[str, ...]
+    pid: int | None = None
+    process: subprocess.Popen[bytes] | None = field(default=None, repr=False)
+
+
+class HypervisorAdapter(Protocol):
+    """Protocol implemented by hypervisor backends."""
+
+    def start_session(
+        self, session_id: str, edition: str, config: OrchestratorConfig
+    ) -> VmHandle: ...
+
+    def stop_session(self, handle: VmHandle) -> None: ...
+
+
+class QemuKvmAdapter:
+    """Launches ephemeral CoW QCOW2 overlays inside memory-capped QEMU/KVM."""
+
+    def __init__(self, *, use_systemd_scope: bool | None = None) -> None:
+        self._use_systemd_scope = use_systemd_scope
+
+    def _has_systemd_run(self) -> bool:
+        if self._use_systemd_scope is not None:
+            return self._use_systemd_scope
+        return shutil.which("systemd-run") is not None
+
+    def build_qemu_argv(
+        self,
+        *,
+        session_id: str,
+        edition: str,
+        overlay_path: Path,
+        vars_path: Path | None,
+        qmp_sock: Path,
+        serial_log: Path,
+        stream_port: int,
+        config: OrchestratorConfig,
+    ) -> list[str]:
+        """Build the exact QEMU argv following HorneroOS/qa cgroup & VirGL conventions."""
+        _validate_identifiers(session_id, edition)
+        argv: list[str] = []
+        if self._has_systemd_run():
+            memory_max_mb = config.ram_mb + 1200  # Host VirGL headroom matching HorneroOS/qa
+            argv.extend(
+                [
+                    "systemd-run",
+                    "--user",
+                    "--scope",
+                    "--quiet",
+                    f"--unit=hornero-pg-{session_id}",
+                    "-p",
+                    f"MemoryMax={memory_max_mb}M",
+                    "-p",
+                    "MemorySwapMax=0",
+                    "--",
+                ]
+            )
+
+        netdev = f"user,id=net0,hostfwd=tcp:127.0.0.1:{stream_port}-:5900"
+        if config.egress_mode == "restrict":
+            netdev = f"user,id=net0,restrict=on,hostfwd=tcp:127.0.0.1:{stream_port}-:5900"
+
+        argv.extend(
+            [
+                "qemu-system-x86_64",
+                "-enable-kvm",
+                "-cpu",
+                "host",
+                "-name",
+                f"hornero-playground-{edition}-{session_id[:8]}",
+                "-machine",
+                "q35",
+                "-smp",
+                str(config.vcpus),
+                "-m",
+                str(config.ram_mb),
+                "-device",
+                "virtio-vga-gl,id=hxgpu0,xres=1280,yres=800",
+                "-display",
+                "egl-headless,gl=on",
+                "-drive",
+                f"file={overlay_path},format=qcow2,if=virtio",
+                "-netdev",
+                netdev,
+                "-device",
+                "virtio-net-pci,netdev=net0",
+                "-serial",
+                f"file:{serial_log}",
+                "-qmp",
+                f"unix:{qmp_sock},server,nowait",
+                "-usb",
+                "-device",
+                "qemu-xhci",
+                "-device",
+                "usb-tablet",
+                "-device",
+                "usb-kbd",
+            ]
+        )
+        if vars_path is not None:
+            argv.extend(
+                [
+                    "-drive",
+                    f"if=pflash,format=raw,readonly=on,file={config.ovmf_code_path}",
+                    "-drive",
+                    f"if=pflash,format=raw,file={vars_path}",
+                ]
+            )
+        return argv
+
+    def start_session(
+        self, session_id: str, edition: str, config: OrchestratorConfig
+    ) -> VmHandle:
+        _validate_identifiers(session_id, edition)
+        overlay_root = config.overlay_dir.resolve()
+        overlay_root.mkdir(parents=True, exist_ok=True)
+        session_dir = (overlay_root / session_id).resolve()
+        if not session_dir.is_relative_to(overlay_root):
+            raise ValueError("Overlay path escaped overlay_dir")
+        session_dir.mkdir(parents=True, exist_ok=True)
+
+        overlay_path = session_dir / "disk.qcow2"
+        qmp_sock = session_dir / "qmp.sock"
+        serial_log = session_dir / "serial.log"
+        vars_path: Path | None = None
+
+        if not config.base_image_path.is_file():
+            raise FileNotFoundError(f"Base QCOW2 image not found: {config.base_image_path}")
+
+        subprocess.run(
+            [
+                "qemu-img",
+                "create",
+                "-q",
+                "-f",
+                "qcow2",
+                "-F",
+                "qcow2",
+                "-b",
+                str(config.base_image_path),
+                str(overlay_path),
+            ],
+            check=True,
+            shell=False,
+        )
+
+        if config.ovmf_code_path.is_file() and config.ovmf_vars_template.is_file():
+            vars_path = session_dir / "OVMF_VARS.4m.fd"
+            shutil.copyfile(config.ovmf_vars_template, vars_path)
+
+        stream_port = _free_local_port()
+        argv = self.build_qemu_argv(
+            session_id=session_id,
+            edition=edition,
+            overlay_path=overlay_path,
+            vars_path=vars_path,
+            qmp_sock=qmp_sock,
+            serial_log=serial_log,
+            stream_port=stream_port,
+            config=config,
+        )
+        proc = subprocess.Popen(
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            shell=False,
+        )
+        return VmHandle(
+            session_id=session_id,
+            edition=edition,
+            overlay_path=overlay_path,
+            vars_path=vars_path,
+            stream_port=stream_port,
+            argv=tuple(argv),
+            pid=proc.pid,
+            process=proc,
+        )
+
+    def stop_session(self, handle: VmHandle) -> None:
+        if handle.process is not None:
+            with contextlib.suppress(OSError):
+                handle.process.terminate()
+            try:
+                handle.process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                with contextlib.suppress(OSError):
+                    handle.process.kill()
+                    handle.process.wait(timeout=3)
+        session_dir = handle.overlay_path.parent
+        shutil.rmtree(session_dir, ignore_errors=True)
+
+
+class DryRunHypervisorAdapter:
+    """Hermetic in-memory hypervisor adapter for dry-run mode and tests."""
+
+    def __init__(self, *, base_port: int = 26000) -> None:
+        self._next_port = base_port
+        self.started: list[VmHandle] = []
+        self.stopped: list[str] = []
+        self._qemu_builder = QemuKvmAdapter(use_systemd_scope=True)
+
+    def start_session(
+        self, session_id: str, edition: str, config: OrchestratorConfig
+    ) -> VmHandle:
+        _validate_identifiers(session_id, edition)
+        port = self._next_port
+        self._next_port += 1
+        session_dir = config.overlay_dir / session_id
+        overlay_path = session_dir / "disk.qcow2"
+        vars_path = session_dir / "OVMF_VARS.4m.fd"
+        argv = self._qemu_builder.build_qemu_argv(
+            session_id=session_id,
+            edition=edition,
+            overlay_path=overlay_path,
+            vars_path=vars_path,
+            qmp_sock=session_dir / "qmp.sock",
+            serial_log=session_dir / "serial.log",
+            stream_port=port,
+            config=config,
+        )
+        handle = VmHandle(
+            session_id=session_id,
+            edition=edition,
+            overlay_path=overlay_path,
+            vars_path=vars_path,
+            stream_port=port,
+            argv=tuple(argv),
+            pid=None,
+            process=None,
+        )
+        self.started.append(handle)
+        return handle
+
+    def stop_session(self, handle: VmHandle) -> None:
+        self.stopped.append(handle.session_id)

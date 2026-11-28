@@ -1,0 +1,56 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+packages:
+  - qemu-system-x86
+  - qemu-utils
+  - ovmf
+  - nftables
+  - docker.io
+  - docker-compose-v2
+  - curl
+  - jq
+
+write_files:
+  - path: /etc/sysctl.d/99-hornero-kvm.conf
+    permissions: "0644"
+    content: |
+      # Enable Kernel Samepage Merging (KSM) to share identical guest memory pages
+      vm.swappiness = 10
+
+  - path: /etc/nftables.d/hornero-playground.nft
+    permissions: "0644"
+    content: |
+      table inet hornero_egress_guard {
+        chain output {
+          type filter hook output priority 0; policy accept;
+          # Block link-local IMDS, RFC1918 lateral movement, and outbound SMTP abuse
+          ip daddr 169.254.169.254 drop
+          ip daddr 10.0.0.0/8 drop
+          ip daddr 172.16.0.0/12 drop
+          ip daddr 192.168.0.0/16 drop
+          tcp dport { 25, 465, 587 } drop
+        }
+      }
+
+  - path: /etc/hornero-playground/orchestrator.env
+    permissions: "0640"
+    content: |
+      HORNERO_PG_HOST=127.0.0.1
+      HORNERO_PG_PORT=8080
+      HORNERO_PG_MAX_SESSIONS=${max_concurrent_sessions}
+      HORNERO_PG_SESSION_TTL=${session_ttl_seconds}
+      HORNERO_PG_IDLE_TIMEOUT=300
+      HORNERO_PG_RATE_LIMIT=3
+      HORNERO_PG_EGRESS_MODE=restrict
+      HORNERO_PG_BACKEND=webrtc
+      HORNERO_TURN_REALM=${playground_hostname}
+      HORNERO_R2_BUCKET=${r2_bucket_name}
+
+runcmd:
+  - sysctl --system
+  - sh -c 'if [ -w /sys/kernel/mm/ksm/run ]; then echo 1 > /sys/kernel/mm/ksm/run; fi'
+  - nft -f /etc/nftables.d/hornero-playground.nft
+  - mkdir -p /var/lib/hornero/overlays
+  - chown -R 65532:65532 /var/lib/hornero

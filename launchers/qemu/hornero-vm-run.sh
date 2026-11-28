@@ -1,0 +1,298 @@
+#!/usr/bin/env bash
+# 1-command QEMU/KVM launcher for HorneroOS QCOW2 images and Live ISOs.
+# Reuses HorneroOS/qa's exact VirGL, OVMF 4M split-flash, and systemd-run cgroup conventions.
+set -euo pipefail
+
+IMAGE=""
+ISO=""
+RAM="4G"
+CPUS="4"
+GPU="auto"
+EPHEMERAL=0
+VERIFY_SHA256=""
+DRY_RUN=0
+RESOLUTION="1280x800"
+OVMF_CODE="${HORNERO_OVMF_CODE:-/usr/share/OVMF/x64/OVMF_CODE.4m.fd}"
+OVMF_VARS="${HORNERO_OVMF_VARS:-/usr/share/OVMF/x64/OVMF_VARS.4m.fd}"
+
+usage() {
+  cat <<'EOF'
+Usage: hornero-vm-run.sh [OPTIONS]
+
+Launch HorneroOS in QEMU/KVM using HorneroOS/qa VirGL, OVMF, and cgroup conventions.
+
+Options:
+  --image <path.qcow2>     Boot an existing HorneroOS QCOW2 disk image
+  --iso <path.iso>         Boot an official HorneroOS Live ISO (optionally with --image)
+  --ram <size>             Guest RAM (e.g. 4G, 4096M; default: 4G)
+  --cpus <count>           Virtual CPU cores (default: 4)
+  --gpu <mode>             GPU mode: auto | virgl | virtio | software (default: auto)
+  --ephemeral              Create a temporary CoW overlay (requires --image) and delete on exit
+  --verify-sha256 <file>   Verify target --image or --iso against a .sha256 checksum file
+  --resolution <WxH>       Display resolution (default: 1280x800)
+  --dry-run                Print the resolved QEMU command line without booting
+  -h, --help               Show this help message
+EOF
+}
+
+die() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
+
+parse_ram_mb() {
+  local raw="${1^^}"
+  if [[ "$raw" =~ ^([0-9]+)G$ ]]; then
+    echo $(( BASH_REMATCH[1] * 1024 ))
+  elif [[ "$raw" =~ ^([0-9]+)M$ ]]; then
+    echo "${BASH_REMATCH[1]}"
+  elif [[ "$raw" =~ ^[0-9]+$ ]]; then
+    echo "$raw"
+  else
+    die "Invalid --ram value '$1' (expected e.g. 4G or 4096M)"
+  fi
+}
+
+verify_checksum() {
+  local target="$1"
+  local sha_file="$2"
+  [[ -f "$sha_file" ]] || die "Checksum file not found: $sha_file"
+  [[ -f "$target" ]] || die "Target file for checksum verification not found: $target"
+
+  local expected actual
+  expected="$(awk '{print $1; exit}' "$sha_file")"
+  [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]] || die "Invalid SHA-256 format in $sha_file"
+
+  if (( DRY_RUN )); then
+    printf '[dry-run] would verify SHA-256 of %s against %s (%s)\n' "$target" "$sha_file" "$expected"
+    return 0
+  fi
+
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "$target" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    actual="$(shasum -a 256 "$target" | awk '{print $1}')"
+  else
+    die "Neither sha256sum nor shasum is installed"
+  fi
+
+  if [[ "${actual,,}" != "${expected,,}" ]]; then
+    die "SHA-256 mismatch for $target: expected $expected, got $actual"
+  fi
+  printf 'Verified SHA-256 for %s\n' "$target"
+}
+
+detect_gpu_mode() {
+  local requested="$1"
+  case "$requested" in
+    virgl|virtio|software)
+      echo "$requested"
+      ;;
+    auto)
+      if compgen -G "/dev/dri/renderD*" >/dev/null 2>&1 && [[ -r /dev/kvm ]]; then
+        echo "virgl"
+      else
+        echo "virtio"
+      fi
+      ;;
+    *)
+      die "Unsupported --gpu mode '$requested' (expected auto|virgl|virtio|software)"
+      ;;
+  esac
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --image)
+      [[ $# -ge 2 ]] || die "--image requires a path"
+      IMAGE="$2"
+      shift 2
+      ;;
+    --iso)
+      [[ $# -ge 2 ]] || die "--iso requires a path"
+      ISO="$2"
+      shift 2
+      ;;
+    --ram)
+      [[ $# -ge 2 ]] || die "--ram requires a value"
+      RAM="$2"
+      shift 2
+      ;;
+    --cpus)
+      [[ $# -ge 2 ]] || die "--cpus requires a count"
+      CPUS="$2"
+      shift 2
+      ;;
+    --gpu)
+      [[ $# -ge 2 ]] || die "--gpu requires a mode"
+      GPU="$2"
+      shift 2
+      ;;
+    --ephemeral)
+      EPHEMERAL=1
+      shift
+      ;;
+    --verify-sha256)
+      [[ $# -ge 2 ]] || die "--verify-sha256 requires a checksum file"
+      VERIFY_SHA256="$2"
+      shift 2
+      ;;
+    --resolution)
+      [[ $# -ge 2 ]] || die "--resolution requires WxH"
+      RESOLUTION="$2"
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      die "Unknown option: $1"
+      ;;
+  esac
+done
+
+[[ -n "$IMAGE" || -n "$ISO" ]] || die "Provide --image <path.qcow2> and/or --iso <path.iso>"
+[[ "$CPUS" =~ ^[1-9][0-9]*$ ]] || die "Invalid --cpus count: $CPUS"
+[[ "$RESOLUTION" =~ ^([0-9]+)x([0-9]+)$ ]] || die "Invalid --resolution '$RESOLUTION' (expected WxH)"
+RES_W="${BASH_REMATCH[1]}"
+RES_H="${BASH_REMATCH[2]}"
+RAM_MB="$(parse_ram_mb "$RAM")"
+
+if [[ -n "$IMAGE" && ! -f "$IMAGE" && "$DRY_RUN" -eq 0 ]]; then
+  die "Disk image not found: $IMAGE"
+fi
+if [[ -n "$ISO" && ! -f "$ISO" && "$DRY_RUN" -eq 0 ]]; then
+  die "ISO file not found: $ISO"
+fi
+if (( EPHEMERAL )) && [[ -z "$IMAGE" ]]; then
+  die "--ephemeral requires --image <path.qcow2>"
+fi
+
+if [[ -n "$VERIFY_SHA256" ]]; then
+  verify_target="${IMAGE:-$ISO}"
+  verify_checksum "$verify_target" "$VERIFY_SHA256"
+fi
+
+RESOLVED_GPU="$(detect_gpu_mode "$GPU")"
+
+CACHE_BASE="${XDG_CACHE_HOME:-${TMPDIR:-/tmp}}/hornero-playground"
+RUNTIME_DIR=""
+if (( ! DRY_RUN )); then
+  mkdir -p "$CACHE_BASE"
+  RUNTIME_DIR="$(mktemp -d "$CACHE_BASE/vm-XXXXXX")"
+  cleanup() {
+    rm -rf "$RUNTIME_DIR"
+  }
+  trap cleanup EXIT
+else
+  RUNTIME_DIR="$CACHE_BASE/vm-dryrun"
+fi
+
+DISK_TO_BOOT="$IMAGE"
+if (( EPHEMERAL )); then
+  DISK_TO_BOOT="$RUNTIME_DIR/ephemeral-overlay.qcow2"
+  if (( DRY_RUN )); then
+    printf '[dry-run] qemu-img create -q -f qcow2 -F qcow2 -b %q %q\n' "$IMAGE" "$DISK_TO_BOOT"
+  else
+    command -v qemu-img >/dev/null 2>&1 || die "qemu-img is required for --ephemeral"
+    qemu-img create -q -f qcow2 -F qcow2 -b "$IMAGE" "$DISK_TO_BOOT"
+  fi
+fi
+
+CMD=()
+if command -v systemd-run >/dev/null 2>&1; then
+  CGROUP_MAX_MB=$(( RAM_MB + 1200 ))
+  CMD+=(
+    systemd-run --user --scope --quiet
+    "--unit=hornero-playground-$$"
+    -p "MemoryMax=${CGROUP_MAX_MB}M"
+    -p "MemorySwapMax=0"
+    --
+  )
+fi
+
+CMD+=(qemu-system-x86_64)
+if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+  CMD+=(-enable-kvm -cpu host)
+else
+  printf 'warning: /dev/kvm not accessible; falling back to TCG software CPU emulation\n' >&2
+  CMD+=(-cpu max)
+fi
+
+CMD+=(
+  -name "hornero-playground"
+  -machine q35
+  -smp "$CPUS"
+  -m "$RAM_MB"
+)
+
+# Reuse HorneroOS/qa OVMF 4M split-flash layout when present on the host
+if [[ -f "$OVMF_CODE" && -f "$OVMF_VARS" ]]; then
+  LOCAL_OVMF_VARS="$RUNTIME_DIR/OVMF_VARS.4m.fd"
+  if (( ! DRY_RUN )); then
+    cp "$OVMF_VARS" "$LOCAL_OVMF_VARS"
+  fi
+  CMD+=(
+    -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+    -drive "if=pflash,format=raw,file=$LOCAL_OVMF_VARS"
+  )
+fi
+
+case "$RESOLVED_GPU" in
+  virgl)
+    CMD+=(
+      -device "virtio-vga-gl,id=hxgpu0,xres=${RES_W},yres=${RES_H}"
+      -display "gtk,gl=on"
+    )
+    ;;
+  virtio)
+    CMD+=(
+      -device "virtio-vga,id=hxgpu0,xres=${RES_W},yres=${RES_H}"
+      -display "gtk"
+    )
+    ;;
+  software)
+    CMD+=(
+      -vga std
+      -display "gtk"
+    )
+    ;;
+esac
+
+if [[ -n "$DISK_TO_BOOT" ]]; then
+  CMD+=(-drive "file=${DISK_TO_BOOT},format=qcow2,if=virtio")
+fi
+if [[ -n "$ISO" ]]; then
+  CMD+=(
+    -drive "file=${ISO},media=cdrom,readonly=on,if=ide"
+    -boot "order=dc"
+  )
+fi
+
+CMD+=(
+  -netdev "user,id=net0"
+  -device "virtio-net-pci,netdev=net0"
+  -audiodev "pa,id=snd0"
+  -device "ich9-intel-hda"
+  -device "hda-duplex,audiodev=snd0"
+  -usb
+  -device qemu-xhci
+  -device usb-tablet
+  -device usb-kbd
+)
+
+if (( DRY_RUN )); then
+  printf 'Resolved GPU mode: %s\n' "$RESOLVED_GPU"
+  printf 'Command:'
+  printf ' %q' "${CMD[@]}"
+  printf '\n'
+  exit 0
+fi
+
+command -v qemu-system-x86_64 >/dev/null 2>&1 || die "qemu-system-x86_64 is not installed"
+exec "${CMD[@]}"

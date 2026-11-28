@@ -1,0 +1,49 @@
+<domain type='kvm'>
+  <name>__VM_NAME__</name>
+  <title>HorneroOS Playground</title>
+  <description>HorneroOS x86_64 Wayland desktop VM (UEFI OVMF + VirtIO)</description>
+  <memory unit='MiB'>__RAM_MB__</memory>
+  <vcpu placement='static'>__CPUS__</vcpu>
+  <os firmware='efi'>
+    <type arch='x86_64' machine='q35'>hvm</type>
+    <loader readonly='yes' type='pflash'>__OVMF_CODE__</loader>
+    <boot dev='hd'/>
+    <boot dev='cdrom'/>
+  </os>
+  <features>
+    <acpi/>
+    <apic/>
+  </features>
+  <cpu mode='host-passthrough'/>
+  <clock offset='utc'/>
+  <devices>
+    <emulator>/usr/bin/qemu-system-x86_64</emulator>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2'/>
+      <source file='__IMAGE_PATH__'/>
+      <target dev='vda' bus='virtio'/>
+    </disk>
+__ISO_BLOCK__
+    <interface type='network'>
+      <source network='default'/>
+      <model type='virtio'/>
+    </interface>
+    <graphics type='spice'>
+      <listen type='none'/>
+      <gl enable='__SPICE_GL__'/>
+    </graphics>
+    <video>
+      <model type='virtio' heads='1' primary='yes'>
+        <acceleration accel3d='__ACCEL_3D__'/>
+      </model>
+    </video>
+    <sound model='ich9'/>
+    <audio id='1' type='spice'/>
+    <channel type='spicevmc'>
+      <target type='virtio' name='com.redhat.spice.0'/>
+    </channel>
+    <input type='tablet' bus='usb'/>
+    <input type='keyboard' bus='usb'/>
+    <console type='pty'/>
+  </devices>
+</domain>
