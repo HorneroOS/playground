@@ -3,8 +3,8 @@
 This module provisions the recommended primary infrastructure for **HorneroOS Playground**:
 
 - **Compute (Hetzner Dedicated Robot `AX42` or `EX44`):**
-  - `AX42` (AMD Ryzen 7 PRO 8700GE, 8c/16t + Radeon iGPU, 64 GiB DDR5 ECC, 2x512 GB NVMe): **~EUR 46–99/mo** — host Radeon iGPU backs QEMU `virtio-vga-gl` (VirGL) directly without nested KVM tax.
-  - `EX44` (Intel Core i5-13500, 14c/20t, 64 GiB DDR4, 2x512 GB NVMe): **EUR 59/mo** — ~6–14 concurrent 4 GiB slots (~EUR 4.20–9.80 per slot/month).
+  - `AX42` (AMD Ryzen 7 PRO 8700GE, 8c/16t + Radeon iGPU, 64 GiB DDR5 ECC, 2x512 GB NVMe): **~EUR 46–99/mo** — host Radeon iGPU backs QEMU `virtio-vga-gl` (VirGL) directly without nested KVM tax (**4–6 conservative VirGL slots** unbenchmarked; **0 production-validated**).
+  - `EX44` (Intel Core i5-13500, 14c/20t, 64 GiB DDR4, 2x512 GB NVMe): **EUR 59/mo** — **~6 conservative VirGL slots** or **~2–4 smooth `llvmpipe` slots** if CPU-only (unbenchmarked; **0 production-validated**).
 - **Artifact Storage (`cloudflare_r2_bucket`):** Stores signed HorneroOS QCOW2 base images (>2 GB GitHub Release asset cap) with zero R2 egress fees.
 - **Ingress & Bot Defense (`cloudflare_zero_trust_tunnel_cloudflared` + `cloudflare_turnstile_widget`):** Terminates HTTPS cleanly without exposing orchestrator port `8080` directly to the public internet.
 - **Security Controls (`cloud-init.yaml.tftpl` + `hcloud_firewall`):**

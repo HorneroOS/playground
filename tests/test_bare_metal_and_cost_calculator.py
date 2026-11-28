@@ -68,6 +68,26 @@ def test_cost_calculator_cli_and_all_6_budget_tiers() -> None:
     assert tiers["~$50/mo"]["viable"] is True
     assert tiers["~$100/mo"]["viable"] is True
     assert tiers["~$200/mo"]["viable"] is True
+    assert tiers["On-demand"]["viable"] is False
+
+    # Verify conservative capacity & explicit validation-tier fields across all tiers
+    for tier in tiers.values():
+        assert "theoretical_max_slots" in tier
+        assert "estimated_conservative_slots" in tier
+        assert "estimated_software_render_slots" in tier
+        assert tier["locally_benchmarked_slots"] is None
+        assert tier["production_validated_slots"] == 0
+        assert "NOT YET VALIDATED" in tier["production_validation_status"]
+        assert tier["estimated_conservative_slots"] <= tier["theoretical_max_slots"]
+        assert tier["estimated_software_render_slots"] <= tier["theoretical_max_slots"]
+
+    # ~$50/mo AX42 (16t, VirGL) must never overclaim 7-10 @ 60 FPS without benchmarks
+    ax42 = tiers["~$50/mo"]
+    assert ax42["theoretical_max_slots"] == 7
+    assert 4 <= ax42["estimated_conservative_slots"] <= 6
+    assert 2 <= ax42["estimated_software_render_slots"] <= 4
+    assert ax42["estimated_software_render_slots"] < ax42["estimated_conservative_slots"]
+    assert "PARTIAL" in ax42["viability_label"]
 
     res_md = subprocess.run(
         [sys.executable, str(script), "--format", "markdown"],
@@ -77,6 +97,9 @@ def test_cost_calculator_cli_and_all_6_budget_tiers() -> None:
     )
     assert res_md.returncode == 0, res_md.stderr
     assert "| Budget Tier |" in res_md.stdout
+    assert "Theoretical Max" in res_md.stdout
+    assert "Conservative (VirGL / llvmpipe)" in res_md.stdout
+    assert "Prod Validated" in res_md.stdout
     assert "UNVIABLE" in res_md.stdout
 
 
