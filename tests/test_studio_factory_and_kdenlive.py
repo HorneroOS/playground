@@ -74,18 +74,57 @@ def test_display_and_image_profiles_contracts() -> None:
 def test_screenshot_factory_catalog_and_native_png_verification(tmp_path: Path) -> None:
     catalog_path = REPO_ROOT / "factory/screenshots.json"
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    assert catalog["release"] == "0.2.0"
     scenarios = catalog["scenarios"]
     assert len(scenarios) >= 20
+
+    valid_website_routes = {
+        "/",
+        "/apps",
+        "/chromatic",
+        "/companion",
+        "/desktop",
+        "/editions",
+        "/extensions",
+        "/gaming",
+        "/greeter",
+        "/install",
+        "/install/arch",
+        "/layouts",
+        "/modes",
+        "/releases",
+        "/roots",
+        "/search",
+        "/showroom",
+        "/studio",
+        "/terminals",
+        "/themes",
+        "/try",
+        "/wallpapers",
+        "/welcome",
+        "/why-horneroos",
+        "/docs/desktop/compositors/",
+        "/docs/desktop/control-center/",
+        "/docs/desktop/horneroctl/",
+        "/docs/desktop/popups-and-motion/",
+        "/docs/desktop/shortcuts/",
+        "/docs/getting-started/try-horneroos/",
+    }
 
     ids = [s["id"] for s in scenarios]
     assert len(ids) == len(set(ids))
     for item in scenarios:
+        assert item["release"] == "0.2.0"
         assert item["display_profile"] == "fhd"
         assert (item["width"], item["height"]) == (1920, 1080)
         assert "en" in item["captions"] and "es" in item["captions"]
         assert "en" in item["alt_text"] and "es" in item["alt_text"]
         assert item["readiness_conditions"]
-        assert item["website_destination"].startswith("/")
+        dest = item["website_destination"]
+        assert dest.startswith("/")
+        base_route = dest.split("#", 1)[0]
+        assert base_route in valid_website_routes, f"Unverified website route: {dest}"
+        assert not base_route.startswith(("/features/", "/editions/"))
 
     # Test real 1920x1080 PNG passes and generates SHA-256 + WebP/thumb + manifest
     input_dir = tmp_path / "raw"

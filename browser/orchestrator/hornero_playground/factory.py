@@ -180,7 +180,7 @@ def process_screenshot_batch(
 
     manifest = {
         "schema_version": "hornero-screenshot-manifest/v1",
-        "release": catalog.get("release", "2026.10"),
+        "release": catalog.get("release", "0.2.0"),
         "count": len(entries),
         "screenshots": entries,
     }
