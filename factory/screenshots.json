@@ -1,12 +1,12 @@
 {
   "schema_version": "hornero-screenshot-catalog/v1",
-  "release": "2026.10",
+  "release": "0.2.0",
   "baseline_display_profile": "fhd",
   "baseline_dimensions": { "width": 1920, "height": 1080, "scale": 1.0 },
   "scenarios": [
     {
       "id": "desktop-hero-night",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -26,12 +26,12 @@
         "en": "1920x1080 screenshot of HorneroOS Desktop running Hyprland in Signal Night theme.",
         "es": "Captura 1920x1080 de HorneroOS Desktop ejecutando Hyprland en tema Signal Night."
       },
-      "website_destination": "/#hero",
+      "website_destination": "/#hero-title",
       "assert_exact_dimensions": true
     },
     {
       "id": "desktop-hero-day",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-day",
@@ -51,12 +51,12 @@
         "en": "HorneroOS Desktop in Signal Day theme with terminal and file manager open.",
         "es": "HorneroOS Desktop en tema Signal Day con terminal y gestor de archivos abiertos."
       },
-      "website_destination": "/features/appearance",
+      "website_destination": "/themes",
       "assert_exact_dimensions": true
     },
     {
       "id": "first-flight-welcome",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -76,12 +76,12 @@
         "en": "HorneroOS First Flight onboarding window centered on desktop.",
         "es": "Ventana de bienvenida First Flight centrada en el escritorio HorneroOS."
       },
-      "website_destination": "/features/onboarding",
+      "website_destination": "/welcome",
       "assert_exact_dimensions": true
     },
     {
       "id": "app-launcher-spotlight",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -101,12 +101,12 @@
         "en": "Quickshell launcher overlay showing HorneroOS applications.",
         "es": "Superposición del lanzador Quickshell mostrando aplicaciones de HorneroOS."
       },
-      "website_destination": "/features/shell",
+      "website_destination": "/desktop",
       "assert_exact_dimensions": true
     },
     {
       "id": "control-center-panel",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -126,12 +126,12 @@
         "en": "Quickshell Control Center panel displaying PipeWire audio and theme sliders.",
         "es": "Panel del Centro de Control Quickshell con controles de audio PipeWire y tema."
       },
-      "website_destination": "/features/control-center",
+      "website_destination": "/docs/desktop/control-center/",
       "assert_exact_dimensions": true
     },
     {
       "id": "niri-scrolling-tiling",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "niri",
       "theme": "signal-night",
@@ -151,12 +151,12 @@
         "en": "Niri scrollable-tiling compositor showing three crisp window columns.",
         "es": "Compositor Niri mostrando tres columnas de ventanas nítidas."
       },
-      "website_destination": "/features/niri",
+      "website_destination": "/docs/desktop/compositors/",
       "assert_exact_dimensions": true
     },
     {
       "id": "horneroctl-doctor-terminal",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -176,12 +176,12 @@
         "en": "Kitty terminal displaying passing horneroctl doctor checks.",
         "es": "Terminal Kitty mostrando comprobaciones exitosas de horneroctl doctor."
       },
-      "website_destination": "/docs/cli",
+      "website_destination": "/docs/desktop/horneroctl/",
       "assert_exact_dimensions": true
     },
     {
       "id": "studio-audio-workstation",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "studio",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -201,12 +201,12 @@
         "en": "HorneroOS Studio desktop showing audio mixer and DAW workspace.",
         "es": "Escritorio HorneroOS Studio mostrando mezclador de audio y estación DAW."
       },
-      "website_destination": "/editions/studio",
+      "website_destination": "/studio",
       "assert_exact_dimensions": true
     },
     {
       "id": "studio-video-kdenlive",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "studio",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -226,12 +226,12 @@
         "en": "Kdenlive timeline open alongside capture tools on HorneroOS Studio.",
         "es": "Línea de tiempo de Kdenlive abierta junto a herramientas de captura en HorneroOS Studio."
       },
-      "website_destination": "/editions/studio#video",
+      "website_destination": "/studio#workloads-title",
       "assert_exact_dimensions": true
     },
     {
       "id": "gaming-edition-overview",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "gaming",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -251,12 +251,12 @@
         "en": "HorneroOS Gaming edition desktop showcasing game launcher and performance HUD.",
         "es": "Escritorio HorneroOS Gaming mostrando lanzador de juegos y HUD de rendimiento."
       },
-      "website_destination": "/editions/gaming",
+      "website_destination": "/gaming",
       "assert_exact_dimensions": true
     },
     {
       "id": "file-manager-workspace",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -281,7 +281,7 @@
     },
     {
       "id": "notification-center-dnd",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -301,12 +301,12 @@
         "en": "Notification center panel displaying Presenter Do Not Disturb toggle.",
         "es": "Panel de notificaciones mostrando el selector No Molestar de Presentador."
       },
-      "website_destination": "/features/notifications",
+      "website_destination": "/docs/desktop/popups-and-motion/",
       "assert_exact_dimensions": true
     },
     {
       "id": "ai-native-workstation-split",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -326,12 +326,12 @@
         "en": "Split tiled desktop with code editor, terminal, and Hornero Companion side panel.",
         "es": "Escritorio en mosaico con editor de código, terminal y panel de Hornero Companion."
       },
-      "website_destination": "/features/ai-workstation",
+      "website_destination": "/companion",
       "assert_exact_dimensions": true
     },
     {
       "id": "companion-assistant-panel",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-day",
@@ -351,12 +351,12 @@
         "en": "Hornero Companion overlay open in Signal Day theme.",
         "es": "Panel de Hornero Companion abierto en tema Signal Day."
       },
-      "website_destination": "/features/companion",
+      "website_destination": "/companion",
       "assert_exact_dimensions": true
     },
     {
       "id": "extensions-marketplace-view",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -376,12 +376,12 @@
         "en": "HorneroOS Extensions marketplace window listing verified shell widgets.",
         "es": "Ventana del catálogo de extensiones de HorneroOS listando widgets verificados."
       },
-      "website_destination": "/features/extensions",
+      "website_destination": "/extensions",
       "assert_exact_dimensions": true
     },
     {
       "id": "wallpaper-switcher-gallery",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -401,12 +401,12 @@
         "en": "Quickshell wallpaper selector displaying HorneroOS curated backgrounds.",
         "es": "Selector de fondos Quickshell mostrando colecciones de HorneroOS."
       },
-      "website_destination": "/features/appearance#wallpapers",
+      "website_destination": "/wallpapers",
       "assert_exact_dimensions": true
     },
     {
       "id": "keybinds-cheatsheet-overlay",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -426,12 +426,12 @@
         "en": "On-screen keyboard shortcuts cheatsheet overlay.",
         "es": "Hoja de referencia de atajos de teclado en pantalla."
       },
-      "website_destination": "/docs/shortcuts",
+      "website_destination": "/docs/desktop/shortcuts/",
       "assert_exact_dimensions": true
     },
     {
       "id": "multimonitor-workspace-strip",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "niri",
       "theme": "signal-day",
@@ -451,12 +451,12 @@
         "en": "Niri desktop in Signal Day showing active workspace strip and browser.",
         "es": "Escritorio Niri en Signal Day mostrando barra de espacios y navegador."
       },
-      "website_destination": "/features/workspaces",
+      "website_destination": "/layouts",
       "assert_exact_dimensions": true
     },
     {
       "id": "hornero-apps-suite",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -476,12 +476,12 @@
         "en": "Hornero Settings and Updater windows tiled neatly.",
         "es": "Ventanas de Hornero Settings y Updater organizadas en mosaico."
       },
-      "website_destination": "/features/apps",
+      "website_destination": "/apps",
       "assert_exact_dimensions": true
     },
     {
       "id": "audio-mixer-pipewire",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "studio",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -501,12 +501,12 @@
         "en": "Helvum PipeWire graph and volume mixer running in HorneroOS Studio.",
         "es": "Grafo PipeWire Helvum y mezclador de volumen en HorneroOS Studio."
       },
-      "website_destination": "/editions/studio#audio",
+      "website_destination": "/studio#audio-title",
       "assert_exact_dimensions": true
     },
     {
       "id": "presenter-mode-clean-stage",
-      "release": "2026.10",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -526,12 +526,12 @@
         "en": "Clean HorneroOS stage ready for conference talk or recording.",
         "es": "Escenario limpio de HorneroOS listo para charla o grabación."
       },
-      "website_destination": "/docs/presenter",
+      "website_destination": "/docs/getting-started/try-horneroos/",
       "assert_exact_dimensions": true
     },
     {
-      "id": "release-2026-10-summary",
-      "release": "2026.10",
+      "id": "release-v0-2-0-summary",
+      "release": "0.2.0",
       "edition": "desktop",
       "layout": "hyprland",
       "theme": "signal-night",
@@ -542,16 +542,16 @@
       "scale": 1.0,
       "open_apps": ["quickshell-bar", "hornero-welcome", "kitty"],
       "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
-      "output_filename": "22-release-2026-10-summary.png",
+      "output_filename": "22-release-v0-2-0-summary.png",
       "captions": {
-        "en": "HorneroOS 2026.10 overview combining desktop polish and developer speed.",
-        "es": "Resumen de HorneroOS 2026.10 combinando pulido visual y velocidad de desarrollo."
+        "en": "HorneroOS v0.2.0 overview combining desktop polish and developer speed.",
+        "es": "Resumen de HorneroOS v0.2.0 combinando pulido visual y velocidad de desarrollo."
       },
       "alt_text": {
-        "en": "HorneroOS 2026.10 release overview desktop capture.",
-        "es": "Captura de resumen de lanzamiento de HorneroOS 2026.10."
+        "en": "HorneroOS v0.2.0 release overview desktop capture.",
+        "es": "Captura de resumen de lanzamiento de HorneroOS v0.2.0."
       },
-      "website_destination": "/releases/2026.10",
+      "website_destination": "/releases#v0.2.0",
       "assert_exact_dimensions": true
     }
   ]
