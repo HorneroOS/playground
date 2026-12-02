@@ -1,6 +1,26 @@
 {
   "schema_version": "hornero-display-profiles/v1",
   "baseline_profile": "fhd",
+  "shell_alignment": "2.0.0",
+  "showcase_resolutions": {
+    "fhd": {
+      "display_profile": "fhd",
+      "width": 1920,
+      "height": 1080,
+      "aspect_ratio": "16:9",
+      "scale": 1.0,
+      "purpose": "Shell 2.0.0 flagship screenshots, website/Showroom Nests media, and 1080p60 video captures"
+    },
+    "vm": {
+      "display_profile": "custom",
+      "preset_id": "vm-wxga",
+      "width": 1280,
+      "height": 800,
+      "aspect_ratio": "16:10",
+      "scale": 1.0,
+      "purpose": "Default local QEMU/KVM VM window (hornero-vm-run.sh) and compact 1280x800 Shell 2.0.0 layout/dashboard verification"
+    }
+  },
   "profiles": {
     "hd": {
       "id": "hd",
@@ -20,7 +40,7 @@
       "aspect_ratio": "16:9",
       "scale": 1.0,
       "public_allowed": true,
-      "use_cases": ["official-screenshots", "youtube-fhd", "website-preview", "public-playground"]
+      "use_cases": ["official-screenshots", "shell-2.0.0-showcase", "youtube-fhd", "website-preview", "public-playground"]
     },
     "qhd": {
       "id": "qhd",
@@ -74,7 +94,17 @@
       "max_width": 7680,
       "min_height": 480,
       "max_height": 4320,
-      "use_cases": ["presenter-custom-stage", "qa-edge-resolution"]
+      "recommended_presets": [
+        {
+          "id": "vm-wxga",
+          "label": "VM Default 16:10 (1280x800)",
+          "width": 1280,
+          "height": 800,
+          "aspect_ratio": "16:10",
+          "scale": 1.0
+        }
+      ],
+      "use_cases": ["presenter-custom-stage", "qa-edge-resolution", "vm-1280x800-default"]
     }
   }
 }

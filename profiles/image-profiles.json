@@ -3,6 +3,26 @@
   "base_release_source": "HorneroOS/installer",
   "base_artifact_contract": "horneroos-base-x86_64.qcow2",
   "package_lock_owner": "HorneroOS/installer/installer.lock.yaml",
+  "release_alignment": {
+    "published_image_release": "v0.2.0",
+    "published_artifacts": {
+      "iso": "horneroos-2026.11-x86_64.iso",
+      "qcow2": "horneroos-0.2.0-desktop-qemu-x86_64.qcow2.zst",
+      "status": "signed-published"
+    },
+    "aur_desktop_packages": {
+      "hornero-shell": "2.0.0",
+      "hornero-config": "0.12.0",
+      "horneroctl": "0.2.10",
+      "hornero-greeter": "1.4.0",
+      "update_hint": "Run yay -Syu inside a running HorneroOS v0.2.0 guest or fresh Arch Linux installation to pull the latest AUR desktop packages."
+    },
+    "next_candidate": {
+      "manifest": "v0.2.1",
+      "iso_published": false,
+      "notes": "Consolidated package candidate in preparation via HorneroOS/hornero; no new v0.2.1 ISO or QCOW2 image has been built or published yet."
+    }
+  },
   "profiles": {
     "standard-vm": {
       "id": "standard-vm",
@@ -12,7 +32,8 @@
       "idle_lock_enabled": true,
       "dnd_default": false,
       "default_display_profile": "fhd",
-      "description": "Official local VM launcher baseline (QEMU/KVM, Quickemu, libvirt, VMware, VirtualBox, UTM)."
+      "vm_default_resolution": { "width": 1280, "height": 800 },
+      "description": "Official local VM launcher baseline (QEMU/KVM 1280x800 default / 1920x1080 FHD, Quickemu, libvirt, VMware, VirtualBox, UTM) booting signed v0.2.0 media with optional AUR upgrade to Shell 2.0.0 / Config 0.12.0."
     },
     "public-playground": {
       "id": "public-playground",
@@ -33,8 +54,9 @@
       "idle_lock_enabled": false,
       "dnd_default": true,
       "default_display_profile": "fhd",
+      "vm_default_resolution": { "width": 1280, "height": 800 },
       "max_ttl_seconds": 14400,
-      "description": "Private talk/demo studio profile with named checkpoints, DND lock, and up to 4-hour reservation."
+      "description": "Private talk/demo studio profile with named checkpoints, DND lock, 1920x1080 / 1280x800 stage guidance, and up to 4-hour reservation."
     },
     "qa": {
       "id": "qa",
@@ -44,7 +66,8 @@
       "idle_lock_enabled": false,
       "dnd_default": true,
       "default_display_profile": "hd",
-      "description": "Automated verification profile matching HorneroOS/qa NativeEngine cgroup and QMP conventions."
+      "vm_default_resolution": { "width": 1280, "height": 800 },
+      "description": "Automated verification profile matching HorneroOS/qa NativeEngine cgroup and QMP conventions (1280x720 hd / 1280x800 VM / 1920x1080 fhd)."
     },
     "screenshot": {
       "id": "screenshot",
@@ -54,8 +77,10 @@
       "idle_lock_enabled": false,
       "dnd_default": true,
       "default_display_profile": "fhd",
+      "showcase_resolutions": ["1920x1080", "1280x800"],
+      "nests_catalog": "profiles/nests.json",
       "scale_locked": 1.0,
-      "description": "Deterministic native-resolution screenshot factory profile with zero upscaling."
+      "description": "Deterministic native-resolution Shell 2.0.0 screenshot factory profile (1920x1080 FHD flagship + 1280x800 VM compact) with zero upscaling."
     },
     "video": {
       "id": "video",
@@ -65,9 +90,11 @@
       "idle_lock_enabled": false,
       "dnd_default": true,
       "default_display_profile": "fhd",
+      "showcase_resolutions": ["1920x1080", "1280x800"],
+      "nests_catalog": "profiles/nests.json",
       "target_fps": 60,
       "audio_capture": "pipewire-flac",
-      "description": "60 FPS VirGL + PipeWire lossless audio/video recording profile for YouTube and release trailers."
+      "description": "60 FPS VirGL + PipeWire lossless audio/video recording profile for Shell 2.0.0 Nests showcase clips, YouTube, and release trailers."
     }
   }
 }
