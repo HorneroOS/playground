@@ -1,0 +1,175 @@
+{
+  "schema_version": "hornero-playground-nests/v1",
+  "source_repo": "HorneroOS/config",
+  "source_path": "profiles/nests/",
+  "nest_schema_version": 1,
+  "shell_min_version": "2.0.0",
+  "config_min_version": "0.12.0",
+  "default_nest": "cozy-desktop",
+  "showcase_resolutions": ["1920x1080", "1280x800"],
+  "nests": {
+    "cozy-desktop": {
+      "schemaVersion": 1,
+      "id": "cozy-desktop",
+      "name": "Cozy Desktop",
+      "author": "HorneroOS",
+      "license": "MIT",
+      "description": "Warm ceramic/graphite balance with Cozy personality and Hornero Left rail.",
+      "personality": "cozy",
+      "theme": "hornero-signal-night",
+      "chromatic": {
+        "enabled": false,
+        "variant": "balanced"
+      },
+      "layoutPreset": "hornero-left",
+      "experienceMode": "everyday",
+      "workspaceFace": "morph",
+      "wallpaper": "hornero-signal-night/signal-grid-night.png",
+      "recommendedExtensions": [
+        "hornero-calendar",
+        "hornero-weather",
+        "hornero-quick-notes"
+      ],
+      "edition": "desktop",
+      "display_profile": "fhd",
+      "vm_resolution": { "width": 1280, "height": 800 },
+      "apply_command": "horneroctl nest apply cozy-desktop --yes"
+    },
+    "kawaii-desktop": {
+      "schemaVersion": 1,
+      "id": "kawaii-desktop",
+      "name": "Kawaii Desktop",
+      "author": "HorneroOS",
+      "license": "MIT",
+      "description": "Playful lavender-ceramic warmth with Kawaii personality, bottom dock, and sakura skyline.",
+      "personality": "kawaii",
+      "theme": "jacaranda",
+      "chromatic": {
+        "enabled": false,
+        "variant": "vibrant"
+      },
+      "layoutPreset": "dock-bottom",
+      "experienceMode": "everyday",
+      "workspaceFace": "morph",
+      "wallpaper": "catppuccin-latte/cherry-blossom-blue-sky.jpg",
+      "recommendedExtensions": [
+        "hornero-capi",
+        "hornero-emoji",
+        "hornero-now-playing"
+      ],
+      "edition": "desktop",
+      "display_profile": "fhd",
+      "vm_resolution": { "width": 1280, "height": 800 },
+      "apply_command": "horneroctl nest apply kawaii-desktop --yes"
+    },
+    "signal-night": {
+      "schemaVersion": 1,
+      "id": "signal-night",
+      "name": "Signal Night",
+      "author": "HorneroOS",
+      "license": "MIT",
+      "description": "Precision instrument workspace with Signal personality, Cockpit dual bar, and live telemetry scopes.",
+      "personality": "signal",
+      "theme": "hornero-signal-night",
+      "chromatic": {
+        "enabled": false,
+        "variant": "balanced"
+      },
+      "layoutPreset": "cockpit",
+      "experienceMode": "signal",
+      "workspaceFace": "plate",
+      "wallpaper": "hornero-signal-night/signal-grid-night.png",
+      "recommendedExtensions": [
+        "hornero-system-insight",
+        "hornero-network-scope",
+        "hornero-git-board"
+      ],
+      "edition": "desktop",
+      "display_profile": "fhd",
+      "vm_resolution": { "width": 1280, "height": 800 },
+      "apply_command": "horneroctl nest apply signal-night --yes"
+    },
+    "professional-light": {
+      "schemaVersion": 1,
+      "id": "professional-light",
+      "name": "Professional Light",
+      "author": "HorneroOS",
+      "license": "MIT",
+      "description": "Calm White Ceramic editorial workspace with Quiet personality and distraction-free Focus mode.",
+      "personality": "quiet",
+      "theme": "hornero-signal-day",
+      "chromatic": {
+        "enabled": false,
+        "variant": "muted"
+      },
+      "layoutPreset": "hornero-left",
+      "experienceMode": "focus",
+      "workspaceFace": "minimal",
+      "wallpaper": "hornero-signal-day/signal-grid-day.png",
+      "recommendedExtensions": [
+        "hornero-agenda",
+        "hornero-pomodoro",
+        "hornero-world-clock"
+      ],
+      "edition": "desktop",
+      "display_profile": "fhd",
+      "vm_resolution": { "width": 1280, "height": 800 },
+      "apply_command": "horneroctl nest apply professional-light --yes"
+    },
+    "studio": {
+      "schemaVersion": 1,
+      "id": "studio",
+      "name": "Studio",
+      "author": "HorneroOS",
+      "license": "MIT",
+      "description": "Audio and creative production desk with Signal precision, PipeWire routing, and Trace workspaces.",
+      "personality": "signal",
+      "theme": "hornero-signal-night",
+      "chromatic": {
+        "enabled": false,
+        "variant": "faithful"
+      },
+      "layoutPreset": "cockpit",
+      "experienceMode": "studio",
+      "workspaceFace": "trace",
+      "wallpaper": "hornero-signal-night/signal-grid-night.png",
+      "recommendedExtensions": [
+        "hornero-studio-audio",
+        "hornero-audio-deck",
+        "hornero-equalizer",
+        "hornero-metronome"
+      ],
+      "edition": "studio",
+      "display_profile": "fhd",
+      "vm_resolution": { "width": 1280, "height": 800 },
+      "apply_command": "horneroctl nest apply studio --yes"
+    },
+    "gaming": {
+      "schemaVersion": 1,
+      "id": "gaming",
+      "name": "Gaming",
+      "author": "HorneroOS",
+      "license": "MIT",
+      "description": "Retro-instrument Arcade desk with Cockpit Clear overlay, low-distraction Gaming mode, and HUD tools.",
+      "personality": "arcade",
+      "theme": "hornero-signal-night",
+      "chromatic": {
+        "enabled": false,
+        "variant": "neon"
+      },
+      "layoutPreset": "cockpit-clear",
+      "experienceMode": "gaming",
+      "workspaceFace": "cockpit",
+      "wallpaper": "buenos-aires-nocturno/buenos-aires-skyline-night.jpg",
+      "recommendedExtensions": [
+        "hornero-gaming-hud",
+        "hornero-game-library",
+        "hornero-bitin"
+      ],
+      "edition": "gaming",
+      "display_profile": "fhd",
+      "vm_resolution": { "width": 1280, "height": 800 },
+      "apply_command": "horneroctl nest apply gaming --yes"
+    }
+  }
+}
