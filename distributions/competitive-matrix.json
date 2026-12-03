@@ -1,0 +1,229 @@
+{
+  "schema_version": "hornero-competitive-matrix/v1",
+  "generated_at_utc": "2026-12-03T16:20:00Z",
+  "methodology": {
+    "policy": "Strictly separate verified architectural specifications from live measured bare-metal host benchmarks. Never fabricate performance, FPS, memory, or latency numbers for distributions or kernels not booted and measured on metal.",
+    "reference_host": "colibri (AMD Ryzen 9 5900X 24-thread, 15.5 GiB RAM, NVIDIA RTX, Arch/HorneroOS)",
+    "unbooted_gate": "GATE-HOST-BOOT"
+  },
+  "distributions": [
+    {
+      "id": "horneroos",
+      "name": "HorneroOS",
+      "role": "subject",
+      "homepage": "https://www.horneroos.com/",
+      "verified_architecture_specs": {
+        "base_model": "Arch Linux (x86_64) rolling + declarative editions/catalogue.yaml",
+        "desktop_compositor": "Hyprland & Niri (Wayland) + Quickshell (Qt 6) + SDDM (hornero-greeter)",
+        "kernel_provider_model": "Declarative multi-provider catalogue: arch-official default (linux, linux-lts, linux-zen, linux-hardened) + opt-in 3-level CachyOS integration (Level 1 kernel, Level 2 SCX tools, Level 3 explicit opt-in ISA userspace); zero Hornero kernel fork, SigLevel intact, no partial upgrades.",
+        "sched_ext_scx": "7 canonical performance profiles (balanced, performance, development, studio, gaming, competitive-gaming, battery) via scx_loader + single-scheduler exclusivity preflight + 1-command EEVDF fallback.",
+        "secure_boot_eac_v2": "Read-only Secure Boot/TPM 2.0/LUKS PCR 7 lockout diagnosis; strict no-resign consumption of upstream linux-cachyos-eac + systemd-boot-cachyos-signed in isolated UEFI entry (no unsigned GRUB chainload); fails closed on sbctl auto-sign overlap.",
+        "epic_fortnite_gaming": "Versioned catalog/apps.v1.json contract for Epic Games Launcher & launcher-managed Fortnite (explicit proprietary consent, zero auth bypass, zero forced Proton override); read-only hornero-game-library + non-injecting hornero-gaming-hud; distinguishes local readiness from upstream Epic acceptance.",
+        "workstation_slice_isolation": "user-.slice.d accounting + app-agents.slice (CPUWeight=50, MemoryHigh=60%), app-models.slice (CPUWeight=20, MemoryHigh=50%), app-studio.slice (CPUWeight=150), app-games.slice (CPUWeight=200).",
+        "sources": [
+          "HorneroOS/hornero/editions/catalogue.yaml",
+          "HorneroOS/hornero/catalog/apps.v1.json",
+          "HorneroOS/config/system/scx/profiles.toml",
+          "HorneroOS/config/system/pacman/cachyos-policy.toml",
+          "HorneroOS/config/desktop/systemd/user/app-agents.slice"
+        ]
+      },
+      "live_host_benchmarks": {
+        "measurement_status": "measured_on_colibri_baseline",
+        "gate": null,
+        "artifact_path": "distributions/benchmarks/colibri-baseline.json",
+        "host_summary": "colibri (AMD Ryzen 9 5900X 12-Core Processor, 24 CPUs, 7.3.6-arch1-2, eevdf (native))",
+        "metrics": {
+          "hostname": "colibri",
+          "kernel_release": "7.3.6-arch1-2",
+          "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+          "cpu_cores": 24,
+          "effective_scheduler": "eevdf (native)",
+          "sched_ext_supported": true,
+          "idle_wakeup_jitter_ms": {
+            "n": 20,
+            "median": 0.072,
+            "p95": 0.085,
+            "stddev": 0.058
+          },
+          "capped_load_wakeup_jitter_ms": {
+            "n": 20,
+            "median": 0.058,
+            "p95": 0.073,
+            "stddev": 0.007
+          },
+          "horneroctl_version_ms": {
+            "n": 7,
+            "median": 2.121,
+            "p95": 2.519,
+            "stddev": 0.228
+          },
+          "horneroctl_mode_status_ms": {
+            "n": 7,
+            "median": 46.792,
+            "p95": 108.31,
+            "stddev": 32.194
+          }
+        }
+      }
+    },
+    {
+      "id": "omarchy",
+      "name": "Omarchy",
+      "role": "peer",
+      "homepage": "https://omarchy.org/",
+      "verified_architecture_specs": {
+        "base_model": "Arch Linux (x86_64) opinionated workstation installer & dotfiles",
+        "desktop_compositor": "Hyprland + Waybar / Walker / Mako",
+        "kernel_provider_model": "Stock Arch Linux kernel (linux); no declarative multi-provider kernel catalogue or 3-level CachyOS repository policy.",
+        "sched_ext_scx": "No built-in 7-profile SCX orchestrator or mutually exclusive scheduler preflight.",
+        "secure_boot_eac_v2": "Relies on standard Arch manual Secure Boot setup; no upstream linux-cachyos-eac + isolated systemd-boot-cachyos-signed boot path.",
+        "epic_fortnite_gaming": "General Arch gaming packages (Steam/Proton via AUR/pacman); no launcher-managed Epic/Fortnite proprietary consent contract or non-injecting Quickshell gaming HUD.",
+        "workstation_slice_isolation": "Default systemd user.slice without dedicated app-agents.slice / app-models.slice / app-games.slice resource weights.",
+        "sources": [
+          "https://omarchy.org/",
+          "https://github.com/basecamp/omarchy"
+        ]
+      },
+      "live_host_benchmarks": {
+        "measurement_status": "not_measured_on_metal",
+        "gate": "GATE-HOST-BOOT",
+        "artifact_path": null,
+        "host_summary": "External distribution not installed/booted on colibri.",
+        "metrics": null
+      }
+    },
+    {
+      "id": "cachyos",
+      "name": "CachyOS",
+      "role": "upstream_partner",
+      "homepage": "https://cachyos.org/",
+      "verified_architecture_specs": {
+        "base_model": "Arch Linux derivative with x86-64-v3 / x86-64-v4 / znver4 ISA-optimized packages enabled by default",
+        "desktop_compositor": "Multi-DE installer (KDE Plasma primary; Hyprland, Niri, Sway, GNOME options)",
+        "kernel_provider_model": "First-party linux-cachyos (BORE + sched_ext + LTO) default kernel with cachyos-kernel-manager; replaces Arch userspace with CachyOS ISA repos by default.",
+        "sched_ext_scx": "Upstream maintainer of scx-scheds / scx-tools integration and CachyOS-Settings alongside optional ananicy-cpp.",
+        "secure_boot_eac_v2": "Upstream publisher of linux-cachyos-eac, cachyos-eac-signing-key, and systemd-boot-cachyos-signed for EAC Linux v2, plus sbctl Secure Boot documentation.",
+        "epic_fortnite_gaming": "cachyos-gaming-meta (Steam, Heroic, Lutris, Proton-CachyOS); no Hornero declarative apps.v1.json consent contract or Quickshell HUD.",
+        "workstation_slice_isolation": "Standard systemd user.slice; no Hornero app-agents.slice / app-models.slice / app-studio.slice isolation matrix.",
+        "sources": [
+          "https://cachyos.org/",
+          "https://wiki.cachyos.org/features/kernel/",
+          "https://wiki.cachyos.org/configuration/secure_boot_setup/",
+          "https://wiki.cachyos.org/configuration/sched-ext/"
+        ]
+      },
+      "live_host_benchmarks": {
+        "measurement_status": "not_measured_on_metal",
+        "gate": "GATE-HOST-BOOT",
+        "artifact_path": null,
+        "host_summary": "CachyOS kernel/OS not installed/booted on colibri (requires user authorization).",
+        "metrics": null
+      }
+    },
+    {
+      "id": "bazzite",
+      "name": "Bazzite",
+      "role": "peer",
+      "homepage": "https://bazzite.gg/",
+      "verified_architecture_specs": {
+        "base_model": "Fedora Atomic / Universal Blue OCI image (bootc / rpm-ostree immutable root)",
+        "desktop_compositor": "KDE Plasma or GNOME (+ SteamOS-style Gamescope Gaming Mode session)",
+        "kernel_provider_model": "Bazzite custom kernel (fsync, handheld/HDR patches) baked into immutable OCI image; switching kernels requires rebasing OCI image.",
+        "sched_ext_scx": "Supports scx_lavd / scx-scheds via ujust / Handheld Daemon on gaming images rather than Hornero's 7 workstation/studio/agent profiles.",
+        "secure_boot_eac_v2": "Fedora shim-signed UEFI Secure Boot with MOK enrollment for out-of-tree modules; does not ship upstream CachyOS EAC Linux v2 signed systemd-boot.",
+        "epic_fortnite_gaming": "Ships Heroic/Lutris/Steam Flatpak/ujust helpers; EAC support depends on Proton/Epic game-side allowlisting.",
+        "workstation_slice_isolation": "Standard Fedora systemd user.slice; lacks dedicated app-agents.slice / app-models.slice coding-agent isolation.",
+        "sources": [
+          "https://bazzite.gg/",
+          "https://docs.bazzite.gg/"
+        ]
+      },
+      "live_host_benchmarks": {
+        "measurement_status": "not_measured_on_metal",
+        "gate": "GATE-HOST-BOOT",
+        "artifact_path": null,
+        "host_summary": "External distribution not installed/booted on colibri.",
+        "metrics": null
+      }
+    },
+    {
+      "id": "universal-blue",
+      "name": "Universal Blue",
+      "role": "peer",
+      "homepage": "https://universal-blue.org/",
+      "verified_architecture_specs": {
+        "base_model": "Cloud-native OCI image ecosystem (Fedora Atomic / bootc / rpm-ostree)",
+        "desktop_compositor": "GNOME (Bluefin) or KDE Plasma (Aurora)",
+        "kernel_provider_model": "Fedora stock or Universal Blue signed kernel baked per OCI tag; no pacman 3-level opt-in kernel provider model.",
+        "sched_ext_scx": "No built-in 7-profile SCX workstation switcher; relies on upstream Fedora power/tuned defaults unless customized in derived images.",
+        "secure_boot_eac_v2": "Fedora shim + Universal Blue MOK key signing workflow for kmods; no CachyOS EAC Linux v2 signed systemd-boot path.",
+        "epic_fortnite_gaming": "Not gaming-first on base Bluefin/Aurora (defers gaming stack to Bazzite / Flatpak launchers).",
+        "workstation_slice_isolation": "Developer dx images focus on Podman/devcontainers; no Hornero app-agents.slice / app-models.slice / app-games.slice weights.",
+        "sources": [
+          "https://universal-blue.org/",
+          "https://docs.projectbluefin.io/"
+        ]
+      },
+      "live_host_benchmarks": {
+        "measurement_status": "not_measured_on_metal",
+        "gate": "GATE-HOST-BOOT",
+        "artifact_path": null,
+        "host_summary": "External distribution not installed/booted on colibri.",
+        "metrics": null
+      }
+    },
+    {
+      "id": "fedora",
+      "name": "Fedora",
+      "role": "peer",
+      "homepage": "https://fedoraproject.org/",
+      "verified_architecture_specs": {
+        "base_model": "Fedora Linux (RPM / DNF, 6-month release cadence)",
+        "desktop_compositor": "GNOME (Workstation) or KDE Plasma Desktop",
+        "kernel_provider_model": "Official Fedora kernel (EEVDF, mainline sched_ext support on modern kernels); no BORE or CachyOS EAC provider.",
+        "sched_ext_scx": "Uses tuned / tuned-ppd by default; scx-scheds available via COPR/packages without integrated workstation SCX profile matrix.",
+        "secure_boot_eac_v2": "First-party Fedora shim + Red Hat UEFI CA Secure Boot out of the box; no upstream CachyOS EAC Linux v2 kernel/systemd-boot.",
+        "epic_fortnite_gaming": "Steam/Heroic/Lutris via RPM Fusion & Flathub; no native Hornero gaming readiness doctor or Epic catalogue contract.",
+        "workstation_slice_isolation": "Standard systemd user.slice + systemd-oomd without Hornero app-agents.slice / app-models.slice / app-studio.slice weights.",
+        "sources": [
+          "https://fedoraproject.org/",
+          "https://docs.fedoraproject.org/"
+        ]
+      },
+      "live_host_benchmarks": {
+        "measurement_status": "not_measured_on_metal",
+        "gate": "GATE-HOST-BOOT",
+        "artifact_path": null,
+        "host_summary": "External distribution not installed/booted on colibri.",
+        "metrics": null
+      }
+    },
+    {
+      "id": "nobara",
+      "name": "Nobara",
+      "role": "peer",
+      "homepage": "https://nobaraproject.org/",
+      "verified_architecture_specs": {
+        "base_model": "Fedora-based gaming & content-creation distribution (DNF + Nobara Package Manager)",
+        "desktop_compositor": "KDE Plasma (Official) or GNOME",
+        "kernel_provider_model": "Custom kernel-nobara (fsync, gaming/hardware patches) shipped as primary kernel rather than multi-provider declarative catalogue.",
+        "sched_ext_scx": "Includes gaming/scheduler optimizations and optional SCX tooling without Hornero's 7-profile slice-coupled SCX matrix.",
+        "secure_boot_eac_v2": "Secure Boot unsupported/disabled by default due to custom unsigned kernel/modules; cannot satisfy Secure Boot EAC Linux v2 without manual re-signing.",
+        "epic_fortnite_gaming": "Pre-installs Steam, Lutris, ProtonUp-Qt, OBS; no declarative proprietary consent apps catalogue or Hornero Gaming Readiness gate.",
+        "workstation_slice_isolation": "Standard Fedora/KDE systemd slices without dedicated app-agents.slice / app-models.slice caps.",
+        "sources": [
+          "https://nobaraproject.org/",
+          "https://wiki.nobaraproject.org/"
+        ]
+      },
+      "live_host_benchmarks": {
+        "measurement_status": "not_measured_on_metal",
+        "gate": "GATE-HOST-BOOT",
+        "artifact_path": null,
+        "host_summary": "External distribution not installed/booted on colibri.",
+        "metrics": null
+      }
+    }
+  ]
+}

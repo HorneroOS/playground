@@ -1,0 +1,238 @@
+{
+  "schema_version": "hornero-playground-performance-profiles/v1",
+  "source_contracts": {
+    "hornero_catalogue": "HorneroOS/hornero/editions/catalogue.yaml",
+    "scx_profiles": "HorneroOS/config/system/scx/profiles.toml",
+    "workstation_sysctl": "HorneroOS/config/system/sysctl.d/99-hornero-workstation.conf",
+    "systemd_slices": "HorneroOS/config/desktop/systemd/user/"
+  },
+  "scheduler_policy": {
+    "preferred_manager": "scx_loader.service",
+    "native_fallback": "eevdf",
+    "sysfs_sched_ext": "/sys/kernel/sched_ext",
+    "mutually_exclusive_services": [
+      "scx_loader.service",
+      "scx.service",
+      "ananicy-cpp.service",
+      "auto-cpufreq.service",
+      "tuned.service"
+    ],
+    "restore_command": "horneroctl perf scheduler disable --yes"
+  },
+  "systemd_slices": {
+    "user.slice": {
+      "cpu_weight": 100,
+      "io_weight": 100,
+      "memory_high": null,
+      "managed_oom": "auto",
+      "purpose": "Default interactive user session slice."
+    },
+    "app-agents.slice": {
+      "cpu_weight": 50,
+      "io_weight": 50,
+      "memory_high": "60%",
+      "managed_oom": "kill",
+      "purpose": "Coding agents, parallel builds, and containers isolated from interactive UI."
+    },
+    "app-models.slice": {
+      "cpu_weight": 20,
+      "io_weight": 20,
+      "memory_high": "50%",
+      "managed_oom": "kill",
+      "purpose": "Local LLM inference daemons capped so model loads never freeze the desktop."
+    },
+    "app-studio.slice": {
+      "cpu_weight": 150,
+      "io_weight": 150,
+      "memory_high": "75%",
+      "managed_oom": "auto",
+      "purpose": "Creative DAW/OBS/render workloads with prioritized audio/video continuity."
+    },
+    "app-games.slice": {
+      "cpu_weight": 200,
+      "io_weight": 200,
+      "memory_high": null,
+      "managed_oom": "auto",
+      "purpose": "Active games, Wine/Proton, and Gamescope prioritized over background agents/models."
+    }
+  },
+  "profiles": {
+    "balanced": {
+      "id": "balanced",
+      "title": "Balanced",
+      "default": true,
+      "scx_scheduler": "scx_cosmos",
+      "catalogue_scx_scheduler": null,
+      "scx_mode": "Auto",
+      "power_profile": "balanced",
+      "audio_mode": "balanced",
+      "gamemode": false,
+      "systemd_slice": "user.slice",
+      "requires_reboot_for_eac": false,
+      "fallback_scheduler": "eevdf",
+      "apply_command": "horneroctl perf set balanced --yes",
+      "description": "General desktop responsiveness with low idle power draw across mixed workloads."
+    },
+    "performance": {
+      "id": "performance",
+      "title": "Performance",
+      "default": false,
+      "scx_scheduler": "scx_bpfland",
+      "catalogue_scx_scheduler": "scx_bpfland",
+      "scx_mode": "LowLatency",
+      "power_profile": "performance",
+      "audio_mode": "balanced",
+      "gamemode": false,
+      "systemd_slice": "user.slice",
+      "requires_reboot_for_eac": false,
+      "fallback_scheduler": "eevdf",
+      "apply_command": "horneroctl perf set performance --yes",
+      "description": "Interactive throughput and low wake-up latency for heavy desktop and workstation bursts."
+    },
+    "development": {
+      "id": "development",
+      "title": "Development",
+      "default": false,
+      "scx_scheduler": "scx_rusty",
+      "catalogue_scx_scheduler": "scx_rusty",
+      "scx_mode": "Auto",
+      "power_profile": "balanced",
+      "audio_mode": "balanced",
+      "gamemode": false,
+      "systemd_slice": "app-agents.slice",
+      "requires_reboot_for_eac": false,
+      "fallback_scheduler": "eevdf",
+      "apply_command": "horneroctl perf set development --yes",
+      "description": "Concurrent coding agents, parallel builds, and containers isolated cleanly under app-agents.slice."
+    },
+    "studio": {
+      "id": "studio",
+      "title": "Studio",
+      "default": false,
+      "scx_scheduler": "scx_lavd",
+      "catalogue_scx_scheduler": "scx_lavd",
+      "scx_mode": "LowLatency",
+      "power_profile": "performance",
+      "audio_mode": "low-latency",
+      "gamemode": false,
+      "systemd_slice": "app-studio.slice",
+      "requires_reboot_for_eac": false,
+      "fallback_scheduler": "eevdf",
+      "apply_command": "horneroctl perf set studio --yes",
+      "description": "Low-jitter scheduling and PipeWire studio continuity under app-studio.slice."
+    },
+    "gaming": {
+      "id": "gaming",
+      "title": "Gaming",
+      "default": false,
+      "scx_scheduler": "scx_lavd",
+      "catalogue_scx_scheduler": "scx_lavd",
+      "scx_mode": "Gaming",
+      "power_profile": "performance",
+      "audio_mode": "balanced",
+      "gamemode": true,
+      "systemd_slice": "app-games.slice",
+      "requires_reboot_for_eac": false,
+      "fallback_scheduler": "eevdf",
+      "apply_command": "horneroctl perf set gaming --yes",
+      "description": "Prioritized game frame pacing and app-games.slice CPU/I/O weights with compositor GameMode."
+    },
+    "competitive-gaming": {
+      "id": "competitive-gaming",
+      "title": "Competitive Gaming (EAC)",
+      "default": false,
+      "scx_scheduler": "scx_flash",
+      "catalogue_scx_scheduler": "scx_flash",
+      "scx_mode": "Gaming",
+      "power_profile": "performance",
+      "audio_mode": "balanced",
+      "gamemode": true,
+      "systemd_slice": "app-games.slice",
+      "requires_reboot_for_eac": true,
+      "fallback_scheduler": "eevdf",
+      "apply_command": "horneroctl perf set competitive-gaming --yes",
+      "description": "Ultra-low scheduling latency for competitive titles (pair with linux-cachyos-eac when EAC Linux v2 is required)."
+    },
+    "battery": {
+      "id": "battery",
+      "title": "Battery",
+      "default": false,
+      "scx_scheduler": "scx_cosmos",
+      "catalogue_scx_scheduler": "scx_cosmos",
+      "scx_mode": "PowerSave",
+      "power_profile": "power-saver",
+      "audio_mode": "balanced",
+      "gamemode": false,
+      "systemd_slice": "user.slice",
+      "requires_reboot_for_eac": false,
+      "fallback_scheduler": "eevdf",
+      "apply_command": "horneroctl perf set battery --yes",
+      "description": "Power-efficient core consolidation and reduced boost churn for unplugged mobile sessions."
+    }
+  },
+  "workstation_sysctls": [
+    {
+      "key": "vm.swappiness",
+      "target": "180",
+      "stock_default": "60",
+      "restore_command": "sudo sysctl -w vm.swappiness=60",
+      "rationale": "Prioritizes compressing cold anonymous pages into zram before dropping active page cache."
+    },
+    {
+      "key": "vm.page-cluster",
+      "target": "0",
+      "stock_default": "3",
+      "restore_command": "sudo sysctl -w vm.page-cluster=3",
+      "rationale": "Eliminates 2^N speculative swap readahead on zero-seek zram."
+    },
+    {
+      "key": "vm.watermark_boost_factor",
+      "target": "0",
+      "stock_default": "15000",
+      "restore_command": "sudo sysctl -w vm.watermark_boost_factor=15000",
+      "rationale": "Avoids premature kswapd thrashing and fragmentation spikes during large allocations."
+    },
+    {
+      "key": "vm.watermark_scale_factor",
+      "target": "125",
+      "stock_default": "10",
+      "restore_command": "sudo sysctl -w vm.watermark_scale_factor=10",
+      "rationale": "Triggers background kswapd earlier (1.25% watermark) to curb direct-reclaim stalls."
+    },
+    {
+      "key": "vm.max_map_count",
+      "target": "1048576",
+      "stock_default": "65530",
+      "restore_command": "sudo sysctl -w vm.max_map_count=65530",
+      "rationale": "Prevents ENOMEM on Proton/Wine/EAC games, IDEs, and local LLM memory maps."
+    },
+    {
+      "key": "fs.inotify.max_user_watches",
+      "target": "524288",
+      "stock_default": "65536",
+      "restore_command": "sudo sysctl -w fs.inotify.max_user_watches=65536",
+      "rationale": "Prevents ENOSPC across concurrent IDEs, QuickShell hot-reload, and agent worktrees."
+    },
+    {
+      "key": "fs.inotify.max_user_instances",
+      "target": "1024",
+      "stock_default": "128",
+      "restore_command": "sudo sysctl -w fs.inotify.max_user_instances=128",
+      "rationale": "Supports concurrent LSPs, watchers, and QuickShell instances without EMFILE."
+    },
+    {
+      "key": "net.core.default_qdisc",
+      "target": "fq",
+      "stock_default": "fq_codel",
+      "restore_command": "sudo sysctl -w net.core.default_qdisc=fq_codel",
+      "rationale": "Fair Queue pacing required for BBR bufferbloat reduction."
+    },
+    {
+      "key": "net.ipv4.tcp_congestion_control",
+      "target": "bbr",
+      "stock_default": "cubic",
+      "restore_command": "sudo sysctl -w net.ipv4.tcp_congestion_control=cubic",
+      "rationale": "Maintains throughput while keeping interactive/gaming RTT low during concurrent downloads."
+    }
+  ]
+}

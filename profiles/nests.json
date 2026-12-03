@@ -4,7 +4,7 @@
   "source_path": "profiles/nests/",
   "nest_schema_version": 1,
   "shell_min_version": "2.0.0",
-  "config_min_version": "0.12.0",
+  "config_min_version": "0.13.2",
   "default_nest": "cozy-desktop",
   "showcase_resolutions": ["1920x1080", "1280x800"],
   "nests": {
@@ -14,7 +14,7 @@
       "name": "Cozy Desktop",
       "author": "HorneroOS",
       "license": "MIT",
-      "description": "Warm ceramic/graphite balance with Cozy personality and Hornero Left rail.",
+      "description": "Warm lakeside calm with Cozy personality, rounded ceramic cards, and Hornero Left rail.",
       "personality": "cozy",
       "theme": "hornero-signal-night",
       "chromatic": {
@@ -23,8 +23,8 @@
       },
       "layoutPreset": "hornero-left",
       "experienceMode": "everyday",
-      "workspaceFace": "morph",
-      "wallpaper": "hornero-signal-night/signal-grid-night.png",
+      "workspaceFace": "cozy",
+      "wallpaper": "landscape/lakeside-cabin-pine-island.jpg",
       "recommendedExtensions": [
         "hornero-calendar",
         "hornero-weather",
@@ -78,7 +78,7 @@
       "layoutPreset": "cockpit",
       "experienceMode": "signal",
       "workspaceFace": "plate",
-      "wallpaper": "hornero-signal-night/signal-grid-night.png",
+      "wallpaper": "patagonia/glacier-lake-sunset-range.jpg",
       "recommendedExtensions": [
         "hornero-system-insight",
         "hornero-network-scope",
@@ -95,9 +95,9 @@
       "name": "Professional Light",
       "author": "HorneroOS",
       "license": "MIT",
-      "description": "Calm White Ceramic editorial workspace with Quiet personality and distraction-free Focus mode.",
+      "description": "Crisp Signal Alabaster editorial workspace with Quiet personality and distraction-free Focus mode.",
       "personality": "quiet",
-      "theme": "hornero-signal-day",
+      "theme": "hornero-signal-alabaster",
       "chromatic": {
         "enabled": false,
         "variant": "muted"
@@ -105,7 +105,7 @@
       "layoutPreset": "hornero-left",
       "experienceMode": "focus",
       "workspaceFace": "minimal",
-      "wallpaper": "hornero-signal-day/signal-grid-day.png",
+      "wallpaper": "photo-nature/peaks-above-cloud-sea.jpg",
       "recommendedExtensions": [
         "hornero-agenda",
         "hornero-pomodoro",
@@ -132,7 +132,7 @@
       "layoutPreset": "cockpit",
       "experienceMode": "studio",
       "workspaceFace": "trace",
-      "wallpaper": "hornero-signal-night/signal-grid-night.png",
+      "wallpaper": "fin-del-mundo/beagle-channel-ship-dusk.jpg",
       "recommendedExtensions": [
         "hornero-studio-audio",
         "hornero-audio-deck",
@@ -159,7 +159,7 @@
       },
       "layoutPreset": "cockpit-clear",
       "experienceMode": "gaming",
-      "workspaceFace": "cockpit",
+      "workspaceFace": "pixel",
       "wallpaper": "buenos-aires-nocturno/buenos-aires-skyline-night.jpg",
       "recommendedExtensions": [
         "hornero-gaming-hud",

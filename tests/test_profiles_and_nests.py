@@ -17,7 +17,7 @@ EXPECTED_NESTS = (
 )
 ALLOWED_PERSONALITIES = {"cozy", "signal", "kawaii", "quiet", "neo", "arcade"}
 ALLOWED_EXPERIENCE_MODES = {"focus", "everyday", "signal", "gaming", "studio"}
-ALLOWED_WORKSPACE_FACES = {"plate", "morph", "trace", "cockpit", "minimal"}
+ALLOWED_WORKSPACE_FACES = {"plate", "morph", "trace", "cockpit", "minimal", "cozy", "pixel"}
 
 CORE_NEST_KEYS = (
     "schemaVersion",
@@ -87,7 +87,7 @@ def test_playground_nests_catalog_contracts_and_config_parity() -> None:
     assert catalog["schema_version"] == "hornero-playground-nests/v1"
     assert catalog["nest_schema_version"] == 1
     assert catalog["shell_min_version"] == "2.0.0"
-    assert catalog["config_min_version"] == "0.12.0"
+    assert catalog["config_min_version"] == "0.13.2"
     assert catalog["default_nest"] == "cozy-desktop"
     assert catalog["showcase_resolutions"] == ["1920x1080", "1280x800"]
 
@@ -115,3 +115,63 @@ def test_playground_nests_catalog_contracts_and_config_parity() -> None:
                 assert nests[nest_id][key] == upstream[key], (
                     f"profiles/nests.json[{nest_id!r}][{key!r}] diverged from config"
                 )
+
+
+def test_performance_profiles_catalog_and_cross_repo_parity() -> None:
+    raw = (REPO_ROOT / "profiles/performance-profiles.json").read_text(encoding="utf-8")
+    assert "/home/" not in raw
+    assert "http://" not in raw
+
+    catalog = json.loads(raw)
+    assert catalog["schema_version"] == "hornero-playground-performance-profiles/v1"
+
+    expected_profiles = (
+        "balanced",
+        "performance",
+        "development",
+        "studio",
+        "gaming",
+        "competitive-gaming",
+        "battery",
+    )
+    profiles = catalog["profiles"]
+    assert tuple(profiles.keys()) == expected_profiles
+    assert profiles["balanced"]["default"] is True
+    assert profiles["competitive-gaming"]["requires_reboot_for_eac"] is True
+    assert profiles["development"]["systemd_slice"] == "app-agents.slice"
+
+    slices = catalog["systemd_slices"]
+    for slice_name in (
+        "user.slice",
+        "app-agents.slice",
+        "app-models.slice",
+        "app-studio.slice",
+        "app-games.slice",
+    ):
+        assert slice_name in slices
+
+    assert len(catalog["workstation_sysctls"]) == 9
+    for item in catalog["workstation_sysctls"]:
+        assert item["restore_command"].startswith("sudo sysctl -w ")
+
+    sibling_scx = REPO_ROOT.parent / "config/system/scx/profiles.toml"
+    if sibling_scx.is_file():
+        import tomllib
+
+        parsed = tomllib.loads(sibling_scx.read_text(encoding="utf-8"))
+        for pid in expected_profiles:
+            assert profiles[pid]["scx_scheduler"] == parsed["profiles"][pid]["scx_scheduler"]
+            assert profiles[pid]["power_profile"] == parsed["profiles"][pid]["power_profile"]
+            assert profiles[pid]["gamemode"] == parsed["profiles"][pid]["gamemode"]
+
+    sibling_catalogue = REPO_ROOT.parent / "hornero/editions/catalogue.yaml"
+    if sibling_catalogue.is_file():
+        import yaml
+
+        cat = yaml.safe_load(sibling_catalogue.read_text(encoding="utf-8"))
+        for pid in expected_profiles:
+            assert profiles[pid]["systemd_slice"] == cat["performanceProfiles"][pid]["systemdSlice"]
+            assert (
+                profiles[pid]["requires_reboot_for_eac"]
+                == cat["performanceProfiles"][pid]["requiresRebootForEac"]
+            )
