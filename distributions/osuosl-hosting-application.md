@@ -2,7 +2,7 @@
 
 > **Status:** Draft prepared for maintainer review. **Do NOT submit externally without explicit maintainer approval.**
 > **Program URL:** <https://osuosl.org/services/hosting/>
-> **Last verified:** 2026-11-28
+> **Last verified:** 2026-12-09
 
 ## Project Overview
 

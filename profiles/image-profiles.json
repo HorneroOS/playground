@@ -11,16 +11,19 @@
       "status": "signed-published"
     },
     "aur_desktop_packages": {
-      "hornero-shell": "2.0.0",
-      "hornero-config": "0.12.0",
-      "horneroctl": "0.2.10",
-      "hornero-greeter": "1.4.0",
-      "update_hint": "Run yay -Syu inside a running HorneroOS v0.2.0 guest or fresh Arch Linux installation to pull the latest AUR desktop packages."
+      "hornero-shell": "2.2.1",
+      "hornero-config": "0.14.1",
+      "horneroctl": "0.3.1",
+      "hornero-greeter": "1.6.0",
+      "hornero-greeter-greetd": "0.5.0",
+      "update_hint": "Run yay -Syu inside a running HorneroOS v0.2.0 guest or fresh Arch Linux installation to pull the v0.3.0 AUR desktop packages."
     },
     "next_candidate": {
-      "manifest": "v0.2.1",
+      "manifest": "v0.3.0",
+      "package_wave_published": true,
       "iso_published": false,
-      "notes": "Consolidated package candidate in preparation via HorneroOS/hornero; no new v0.2.1 ISO or QCOW2 image has been built or published yet."
+      "qcow2_published": false,
+      "notes": "HorneroOS v0.3.0 package wave is live on AUR; v0.3.0 ISO and preinstalled QCOW2 images await the disposable Arch build VM and upload."
     }
   },
   "profiles": {
@@ -33,7 +36,7 @@
       "dnd_default": false,
       "default_display_profile": "fhd",
       "vm_default_resolution": { "width": 1280, "height": 800 },
-      "description": "Official local VM launcher baseline (QEMU/KVM 1280x800 default / 1920x1080 FHD, Quickemu, libvirt, VMware, VirtualBox, UTM) booting signed v0.2.0 media with optional AUR upgrade to Shell 2.0.0 / Config 0.12.0."
+      "description": "Official local VM launcher baseline (QEMU/KVM 1280x800 default / 1920x1080 FHD, Quickemu, libvirt, VMware, VirtualBox, UTM) booting signed v0.2.0 media with optional AUR upgrade to v0.3.0 (Shell 2.2.1 / Config 0.14.1)."
     },
     "public-playground": {
       "id": "public-playground",

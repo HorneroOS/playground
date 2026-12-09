@@ -52,4 +52,4 @@
 
 1. **No Audio:** DistroSea streams via HTML5 `noVNC`, so PipeWire audio cannot be heard.
 2. **No 3D Acceleration:** Without VirGL (`virtio-vga-gl`), Hyprland animations and Quickshell blurs run on CPU rasterization (`pixman` / `llvmpipe`) at reduced frame rate.
-3. **Artifact Updates:** `v0.2.0` is the current signed offline-capable ISO with Hornero Signal and verified UEFI + Legacy BIOS boot; refresh the submission URL whenever a newer signed ISO is published via `HorneroOS/installer`.
+3. **Artifact Updates:** `HorneroOS v0.3.0` (`https://github.com/HorneroOS/hornero/releases/tag/v0.3.0`) shipped the `v0.3.0` package wave (`hornero-shell 2.2.1-2`, `hornero-config 0.14.1-1`, `horneroctl-bin 1:0.3.1-1`, `hornero-greeter 1.6.0-1`, `hornero-greeter-greetd 0.5.0-1`), while the signed `v0.2.0` ISO and Desktop QCOW2 above remain the current published disk images until the `v0.3.0` VM build & upload complete via `HorneroOS/installer`. Refresh the submission URLs once the `v0.3.0` ISO/QCOW2 artifacts are published.

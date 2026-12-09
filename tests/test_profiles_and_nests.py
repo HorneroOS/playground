@@ -63,11 +63,15 @@ def test_image_profiles_honest_release_and_showcase_alignment() -> None:
     rel = img["release_alignment"]
     assert rel["published_image_release"] == "v0.2.0"
     assert rel["published_artifacts"]["status"] == "signed-published"
-    assert rel["aur_desktop_packages"]["hornero-shell"] == "2.0.0"
-    assert rel["aur_desktop_packages"]["hornero-config"] == "0.12.0"
-    assert rel["aur_desktop_packages"]["horneroctl"] == "0.2.10"
-    assert rel["next_candidate"]["manifest"] == "v0.2.1"
+    assert rel["aur_desktop_packages"]["hornero-shell"] == "2.2.1"
+    assert rel["aur_desktop_packages"]["hornero-config"] == "0.14.1"
+    assert rel["aur_desktop_packages"]["horneroctl"] == "0.3.1"
+    assert rel["aur_desktop_packages"]["hornero-greeter"] == "1.6.0"
+    assert rel["aur_desktop_packages"]["hornero-greeter-greetd"] == "0.5.0"
+    assert rel["next_candidate"]["manifest"] == "v0.3.0"
+    assert rel["next_candidate"]["package_wave_published"] is True
     assert rel["next_candidate"]["iso_published"] is False
+    assert rel["next_candidate"]["qcow2_published"] is False
 
     for prof_id in ("standard-vm", "presenter", "qa"):
         assert img["profiles"][prof_id]["vm_default_resolution"] == {"width": 1280, "height": 800}
@@ -87,7 +91,7 @@ def test_playground_nests_catalog_contracts_and_config_parity() -> None:
     assert catalog["schema_version"] == "hornero-playground-nests/v1"
     assert catalog["nest_schema_version"] == 1
     assert catalog["shell_min_version"] == "2.0.0"
-    assert catalog["config_min_version"] == "0.13.2"
+    assert catalog["config_min_version"] == "0.14.1"
     assert catalog["default_nest"] == "cozy-desktop"
     assert catalog["showcase_resolutions"] == ["1920x1080", "1280x800"]
 
