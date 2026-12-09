@@ -10,6 +10,7 @@ CPUS="4"
 GPU="auto"
 EPHEMERAL=0
 VERIFY_SHA256=""
+VERIFY_GPG=""
 DRY_RUN=0
 RESOLUTION="1280x800"
 OVMF_CODE="${HORNERO_OVMF_CODE:-/usr/share/OVMF/x64/OVMF_CODE.4m.fd}"
@@ -29,6 +30,7 @@ Options:
   --gpu <mode>             GPU mode: auto | virgl | virtio | software (default: auto)
   --ephemeral              Create a temporary CoW overlay (requires --image) and delete on exit
   --verify-sha256 <file>   Verify target --image and/or --iso against a .sha256 checksum file
+  --verify-gpg <file.sig>  Verify detached GPG signature for --image or --iso (uses gpg)
   --resolution <WxH>       Display resolution (default: 1280x800)
   --dry-run                Print the resolved QEMU command line without booting
   -h, --help               Show this help message
@@ -133,6 +135,24 @@ verify_checksum() {
   printf 'Verified SHA-256 for %s\n' "$target"
 }
 
+verify_gpg_signature() {
+  local target="$1"
+  local sig_file="$2"
+  [[ -f "$sig_file" ]] || die "GPG signature file not found: $sig_file"
+  [[ -f "$target" ]] || die "Target file for GPG verification not found: $target"
+
+  if (( DRY_RUN )); then
+    printf '[dry-run] would verify GPG signature %s for %s\n' "$sig_file" "$target"
+    return 0
+  fi
+
+  command -v gpg >/dev/null 2>&1 || die "gpg is required for --verify-gpg"
+  if ! gpg --verify "$sig_file" "$target" >/dev/null 2>&1; then
+    die "GPG signature verification failed for $target ($sig_file)"
+  fi
+  printf 'Verified GPG signature for %s\n' "$target"
+}
+
 detect_gpu_mode() {
   local requested="$1"
   case "$requested" in
@@ -188,6 +208,11 @@ while [[ $# -gt 0 ]]; do
       VERIFY_SHA256="$2"
       shift 2
       ;;
+    --verify-gpg)
+      [[ $# -ge 2 ]] || die "--verify-gpg requires a .sig file"
+      VERIFY_GPG="$2"
+      shift 2
+      ;;
     --resolution)
       [[ $# -ge 2 ]] || die "--resolution requires WxH"
       RESOLUTION="$2"
@@ -230,6 +255,17 @@ if [[ -n "$VERIFY_SHA256" ]]; then
   fi
   if [[ -n "$ISO" ]]; then
     verify_checksum "$ISO" "$VERIFY_SHA256"
+  fi
+fi
+
+if [[ -n "$VERIFY_GPG" ]]; then
+  if [[ -n "$IMAGE" && -n "$ISO" ]]; then
+    die "--verify-gpg verifies a single artifact; pass either --image or --iso"
+  fi
+  if [[ -n "$IMAGE" ]]; then
+    verify_gpg_signature "$IMAGE" "$VERIFY_GPG"
+  elif [[ -n "$ISO" ]]; then
+    verify_gpg_signature "$ISO" "$VERIFY_GPG"
   fi
 fi
 

@@ -4,7 +4,7 @@
   "source_path": "profiles/nests/",
   "nest_schema_version": 1,
   "shell_min_version": "2.0.0",
-  "config_min_version": "0.13.2",
+  "config_min_version": "0.14.1",
   "default_nest": "cozy-desktop",
   "showcase_resolutions": ["1920x1080", "1280x800"],
   "nests": {
@@ -24,7 +24,7 @@
       "layoutPreset": "hornero-left",
       "experienceMode": "everyday",
       "workspaceFace": "cozy",
-      "wallpaper": "landscape/lakeside-cabin-pine-island.jpg",
+      "wallpaper": "fin-del-mundo/beagle-channel-ship-dusk.jpg",
       "recommendedExtensions": [
         "hornero-calendar",
         "hornero-weather",
@@ -51,7 +51,7 @@
       "layoutPreset": "dock-bottom",
       "experienceMode": "everyday",
       "workspaceFace": "morph",
-      "wallpaper": "catppuccin-latte/cherry-blossom-blue-sky.jpg",
+      "wallpaper": "sierras/condorito-sierra-panorama.jpg",
       "recommendedExtensions": [
         "hornero-capi",
         "hornero-emoji",
@@ -78,7 +78,7 @@
       "layoutPreset": "cockpit",
       "experienceMode": "signal",
       "workspaceFace": "plate",
-      "wallpaper": "patagonia/glacier-lake-sunset-range.jpg",
+      "wallpaper": "buenos-aires-nocturno/buenos-aires-skyline-night.jpg",
       "recommendedExtensions": [
         "hornero-system-insight",
         "hornero-network-scope",
@@ -105,7 +105,7 @@
       "layoutPreset": "hornero-left",
       "experienceMode": "focus",
       "workspaceFace": "minimal",
-      "wallpaper": "photo-nature/peaks-above-cloud-sea.jpg",
+      "wallpaper": "sierras/condorito-sierra-panorama.jpg",
       "recommendedExtensions": [
         "hornero-agenda",
         "hornero-pomodoro",

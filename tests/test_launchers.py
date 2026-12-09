@@ -81,6 +81,59 @@ def test_qemu_launcher_dry_run_and_sha256_verification(tmp_path: Path) -> None:
     assert "SHA-256 mismatch" in bad.stderr
 
 
+def test_qemu_launcher_verify_gpg_dry_run_and_error_handling(tmp_path: Path) -> None:
+    script = REPO_ROOT / "launchers/qemu/hornero-vm-run.sh"
+    fake_img = tmp_path / "hornero.qcow2"
+    fake_img.write_bytes(b"hornero-test-qcow2-payload")
+    fake_sig = tmp_path / "hornero.qcow2.sig"
+    fake_sig.write_bytes(b"not-a-valid-gpg-sig")
+
+    dry = subprocess.run(
+        [
+            str(script),
+            "--image",
+            str(fake_img),
+            "--verify-gpg",
+            str(fake_sig),
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert dry.returncode == 0, dry.stderr
+    assert "would verify GPG signature" in dry.stdout
+
+    missing = subprocess.run(
+        [str(script), "--image", str(fake_img), "--verify-gpg", str(tmp_path / "missing.sig")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert missing.returncode != 0
+    assert "GPG signature file not found" in missing.stderr
+
+    fake_iso = tmp_path / "hornero.iso"
+    fake_iso.write_bytes(b"iso")
+    ambiguous = subprocess.run(
+        [
+            str(script),
+            "--image",
+            str(fake_img),
+            "--iso",
+            str(fake_iso),
+            "--verify-gpg",
+            str(fake_sig),
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ambiguous.returncode != 0
+    assert "single artifact" in ambiguous.stderr
+
+
 def test_libvirt_import_dry_run_valid_xml(tmp_path: Path) -> None:
     script = REPO_ROOT / "launchers/libvirt/hornero-libvirt-import.sh"
     res = subprocess.run(
