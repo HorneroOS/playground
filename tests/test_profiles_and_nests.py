@@ -61,7 +61,7 @@ def test_image_profiles_honest_release_and_showcase_alignment() -> None:
 
     img = json.loads(raw)
     rel = img["release_alignment"]
-    assert rel["published_image_release"] == "v0.2.0"
+    assert rel["published_image_release"] == "v0.3.0"
     assert rel["published_artifacts"]["status"] == "signed-published"
     assert rel["aur_desktop_packages"]["hornero-shell"] == "2.2.1"
     assert rel["aur_desktop_packages"]["hornero-config"] == "0.14.1"
@@ -70,8 +70,8 @@ def test_image_profiles_honest_release_and_showcase_alignment() -> None:
     assert rel["aur_desktop_packages"]["hornero-greeter-greetd"] == "0.5.0"
     assert rel["next_candidate"]["manifest"] == "v0.3.0"
     assert rel["next_candidate"]["package_wave_published"] is True
-    assert rel["next_candidate"]["iso_published"] is False
-    assert rel["next_candidate"]["qcow2_published"] is False
+    assert rel["next_candidate"]["iso_published"] is True
+    assert rel["next_candidate"]["qcow2_published"] is True
 
     for prof_id in ("standard-vm", "presenter", "qa"):
         assert img["profiles"][prof_id]["vm_default_resolution"] == {"width": 1280, "height": 800}
