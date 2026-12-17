@@ -11,7 +11,23 @@ ISO=""
 RAM_MB="4096"
 CPUS="4"
 GPU="virgl"
-OVMF_CODE="/usr/share/OVMF/x64/OVMF_CODE.4m.fd"
+OVMF_CODE="${HORNERO_OVMF_CODE:-}"
+if [[ -z "$OVMF_CODE" ]]; then
+  for candidate in \
+    /usr/share/OVMF/x64/OVMF_CODE.4m.fd \
+    /usr/share/edk2/x64/OVMF_CODE.4m.fd \
+    /usr/share/OVMF/OVMF_CODE_4M.fd \
+    /usr/share/OVMF/OVMF_CODE.fd \
+    /usr/share/edk2/ovmf/OVMF_CODE.fd \
+    /usr/share/qemu/ovmf-x86_64-code.bin
+  do
+    if [[ -f "$candidate" ]]; then
+      OVMF_CODE="$candidate"
+      break
+    fi
+  done
+  : "${OVMF_CODE:=/usr/share/OVMF/x64/OVMF_CODE.4m.fd}"
+fi
 OUTPUT_XML=""
 DEFINE_VM=0
 DRY_RUN=0

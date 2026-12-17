@@ -245,9 +245,19 @@
     diagStreamUrl.textContent = session.stream_url || "-";
 
     if (session.backend === "novnc") {
+      webrtcVideo.classList.add("hidden");
+      if (session.stream_url) {
+        novncFrame.src = session.stream_url;
+        novncFrame.classList.remove("hidden");
+      }
       diagNote.textContent =
         "noVNC fallback selected: audio is unavailable and Wayland compositor animations run at reduced FPS.";
     } else {
+      novncFrame.classList.add("hidden");
+      novncFrame.removeAttribute("src");
+      if (session.stream_url) {
+        webrtcVideo.classList.remove("hidden");
+      }
       diagNote.textContent =
         "Session VM provisioned. Connect WebRTC signaling client to the endpoint above when streaming sidecar is active.";
     }

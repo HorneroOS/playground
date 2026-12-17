@@ -13,8 +13,33 @@ VERIFY_SHA256=""
 VERIFY_GPG=""
 DRY_RUN=0
 RESOLUTION="1280x800"
-OVMF_CODE="${HORNERO_OVMF_CODE:-/usr/share/OVMF/x64/OVMF_CODE.4m.fd}"
-OVMF_VARS="${HORNERO_OVMF_VARS:-/usr/share/OVMF/x64/OVMF_VARS.4m.fd}"
+OVMF_CODE="${HORNERO_OVMF_CODE:-}"
+OVMF_VARS="${HORNERO_OVMF_VARS:-}"
+
+detect_ovmf_pair() {
+  if [[ -n "$OVMF_CODE" && -n "$OVMF_VARS" ]]; then
+    return 0
+  fi
+  local pair code vars
+  for pair in \
+    "/usr/share/OVMF/x64/OVMF_CODE.4m.fd:/usr/share/OVMF/x64/OVMF_VARS.4m.fd" \
+    "/usr/share/edk2/x64/OVMF_CODE.4m.fd:/usr/share/edk2/x64/OVMF_VARS.4m.fd" \
+    "/usr/share/OVMF/OVMF_CODE_4M.fd:/usr/share/OVMF/OVMF_VARS_4M.fd" \
+    "/usr/share/OVMF/OVMF_CODE.fd:/usr/share/OVMF/OVMF_VARS.fd" \
+    "/usr/share/edk2/ovmf/OVMF_CODE.fd:/usr/share/edk2/ovmf/OVMF_VARS.fd" \
+    "/usr/share/qemu/ovmf-x86_64-code.bin:/usr/share/qemu/ovmf-x86_64-vars.bin"
+  do
+    code="${pair%%:*}"
+    vars="${pair#*:}"
+    if [[ -f "$code" && -f "$vars" ]]; then
+      OVMF_CODE="$code"
+      OVMF_VARS="$vars"
+      return 0
+    fi
+  done
+  OVMF_CODE="/usr/share/OVMF/x64/OVMF_CODE.4m.fd"
+  OVMF_VARS="/usr/share/OVMF/x64/OVMF_VARS.4m.fd"
+}
 
 usage() {
   cat <<'EOF'
@@ -299,12 +324,16 @@ fi
 
 DISK_TO_BOOT="$IMAGE"
 if (( EPHEMERAL )); then
+  ABS_IMAGE="$IMAGE"
+  if [[ "$ABS_IMAGE" != /* ]]; then
+    ABS_IMAGE="$(cd -- "$(dirname -- "$IMAGE")" 2>/dev/null && pwd)/$(basename -- "$IMAGE")"
+  fi
   DISK_TO_BOOT="$RUNTIME_DIR/ephemeral-overlay.qcow2"
   if (( DRY_RUN )); then
-    printf '[dry-run] qemu-img create -q -f qcow2 -F qcow2 -b %q %q\n' "$IMAGE" "$DISK_TO_BOOT"
+    printf '[dry-run] qemu-img create -q -f qcow2 -F qcow2 -b %q %q\n' "$ABS_IMAGE" "$DISK_TO_BOOT"
   else
     command -v qemu-img >/dev/null 2>&1 || die "qemu-img is required for --ephemeral"
-    qemu-img create -q -f qcow2 -F qcow2 -b "$IMAGE" "$DISK_TO_BOOT"
+    qemu-img create -q -f qcow2 -F qcow2 -b "$ABS_IMAGE" "$DISK_TO_BOOT"
   fi
 fi
 
@@ -335,7 +364,8 @@ CMD+=(
   -m "$RAM_MB"
 )
 
-# Reuse HorneroOS/qa OVMF 4M split-flash layout when present on the host
+# Detect OVMF UEFI firmware across Arch, Debian/Ubuntu, Fedora/RHEL, and openSUSE
+detect_ovmf_pair
 if [[ -f "$OVMF_CODE" && -f "$OVMF_VARS" ]]; then
   LOCAL_OVMF_VARS="$RUNTIME_DIR/OVMF_VARS.4m.fd"
   if (( ! DRY_RUN )); then
@@ -345,6 +375,8 @@ if [[ -f "$OVMF_CODE" && -f "$OVMF_VARS" ]]; then
     -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,format=raw,file=$LOCAL_OVMF_VARS"
   )
+else
+  printf 'warning: OVMF UEFI firmware not found (install edk2-ovmf / ovmf); UEFI-only HorneroOS images may not boot\n' >&2
 fi
 
 case "$RESOLVED_GPU" in
