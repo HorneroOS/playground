@@ -10,6 +10,7 @@ IMAGE=""
 OUT_BUNDLE=""
 RAM_MB="4096"
 CPUS="4"
+HYPERVISOR="false"
 DRY_RUN=0
 
 usage() {
@@ -67,6 +68,10 @@ while [[ $# -gt 0 ]]; do
       CPUS="$2"
       shift 2
       ;;
+    --hypervisor)
+      HYPERVISOR="true"
+      shift
+      ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $1" ;;
@@ -96,6 +101,7 @@ PLIST_CONTENT="$(
   DISK_NAME="$DISK_NAME" \
   RAM_MB="$RAM_MB" \
   CPUS="$CPUS" \
+  HYPERVISOR="$HYPERVISOR" \
   python3 - "$TEMPLATE" <<'PY'
 import os
 import plistlib
@@ -113,6 +119,7 @@ replacements = {
     "__MAC_ADDRESS__": "52:54:00:48:4F:52",
     "__RAM_MB__": os.environ["RAM_MB"],
     "__CPUS__": os.environ["CPUS"],
+    "__HYPERVISOR__": "<true/>" if os.environ.get("HYPERVISOR") == "true" else "<false/>",
 }
 for k, v in replacements.items():
     text = text.replace(k, v)
