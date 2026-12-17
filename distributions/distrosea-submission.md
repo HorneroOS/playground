@@ -1,7 +1,7 @@
 # DistroSea Submission Dossier — HorneroOS
 
 > **Official Contact Channel:** `contact@distrosea.com` (via [distrosea.com/contact/](https://distrosea.com/contact/); optional follow-up `@distrosea` on X after 7–10 days).
-> **Complementary Upstream Channel:** Quickemu `quickget` Draft PR ([`quickemu-project/quickemu#1998`](https://github.com/quickemu-project/quickemu/pull/1998)).
+> **Complementary Upstream Channel:** Quickemu `quickget` support merged upstream ([`quickemu-project/quickemu#1998`](https://github.com/quickemu-project/quickemu/pull/1998): `quickget horneroos latest && quickemu --vm horneroos-latest.conf`).
 > **Role in Playground Strategy:** Zero-cost instant browser preview over `noVNC`. Link visitors to `https://www.horneroos.com/try/` for 60 FPS VirGL + PipeWire audio evaluation via Quickemu or the preinstalled QCOW2 image.
 
 ---

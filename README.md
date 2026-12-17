@@ -62,11 +62,20 @@ HorneroOS/playground
 
 ### Option B: Quickemu
 
+HorneroOS is supported upstream in [`quickemu-project/quickemu#1998`](https://github.com/quickemu-project/quickemu/pull/1998):
+
+```bash
+quickget horneroos latest
+quickemu --vm horneroos-latest.conf
+```
+
+Or boot the preinstalled Desktop QCOW2 directly with the local config template:
+
 ```bash
 quickemu --vm launchers/quickemu/horneroos.conf
 ```
 
-An upstream patch snippet for `quickemu-project/quickemu` (`quickget`) lives in [launchers/quickemu/quickget-horneroos.snippet.sh](launchers/quickemu/quickget-horneroos.snippet.sh).
+The reference `quickget` snippet is kept in [launchers/quickemu/quickget-horneroos.snippet.sh](launchers/quickemu/quickget-horneroos.snippet.sh).
 
 ### Option C: libvirt / `virt-manager` / GNOME Boxes
 
