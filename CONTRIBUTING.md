@@ -23,11 +23,29 @@ Keep changes cleanly separated across the HorneroOS repositories:
 
 ## Local Verification
 
-Run the full check suite before opening a pull request:
+From the checkout root, use a Python 3.12+ virtual environment and install
+`ffmpeg` and `ffprobe` on your PATH for the media tests. Then run:
+
+```bash
+python -m pip install -e '.[dev]'
+hornero-check            # run all three targets, stopping at the first failure
+```
+
+To run just one target:
+
+- `hornero-check lint` runs `ruff check .`.
+- `hornero-check test` runs `python -m pytest -q`.
+- `hornero-check benchmarks` validates the competitive matrix and its checked-in
+  Markdown, then prints the workstation plan without running the load probes.
+
+Before opening a pull request, also run ShellCheck and Terraform below.
+The full set of direct commands is:
 
 ```bash
 python3 -m pytest -q
 ruff check .
+python3 tools/benchmark_competitive.py --check --output-md distributions/competitive-comparison.md
+python3 tools/benchmark_workstation.py --dry-run
 shellcheck launchers/*/*.sh launchers/quickemu/quickget-horneroos.snippet.sh \
   demo/apply-demo-overlay.sh demo/hornero-presenter \
   browser/streaming/webrtc/guest-stream-agent.sh \
