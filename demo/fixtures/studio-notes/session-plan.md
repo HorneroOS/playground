@@ -3,7 +3,7 @@
 ## Stage Checklist
 - Confirm display resolution is locked to native `1920x1080` at scale `1.0`.
 - Verify Quickshell Do Not Disturb (`hornero-presenter on`) is active before capture.
-- Open `Workspace/sample-project/app.py` inside editor alongside Kitty terminal.
+- Open `Workspace/sample-project/app.py` inside editor alongside Witty terminal.
 
 ## Talking Points
 1. First Flight onboarding flows cleanly into Hyprland or Niri without manual dotfiles edits.

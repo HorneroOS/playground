@@ -345,7 +345,7 @@ safe_write_file "${USER_HOME_REL}/Workspace/README.md" 0644 <<'EOF'
 Welcome to your ephemeral HorneroOS session.
 
 ## Quick Shortcuts
-- **Super + Return** — Open Kitty terminal
+- **Super + Return** - Open Witty terminal
 - **Super + D** — Open Hornero App Launcher
 - **Super + E** — Open File Manager
 - **horneroctl doctor** — Inspect system health and compositor status
