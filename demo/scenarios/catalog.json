@@ -108,7 +108,7 @@
       "chapter_markers": [
         { "start_seconds": 0, "title": "Quickshell App Launcher", "notes": "Open apps and system commands via Super+D." },
         { "start_seconds": 70, "title": "Control Center & Quick Toggles", "notes": "Adjust PipeWire devices and Presenter DND." },
-        { "start_seconds": 140, "title": "horneroctl Diagnostics", "notes": "Verify system health in Kitty." }
+        { "start_seconds": 140, "title": "horneroctl Diagnostics", "notes": "Verify system health in Witty." }
       ]
     },
     {
@@ -130,7 +130,7 @@
       ],
       "chapter_markers": [
         { "start_seconds": 0, "title": "Workspace Layout", "notes": "Tile editor, terminal, and notes cleanly." },
-        { "start_seconds": 80, "title": "CLI & Agent Tooling", "notes": "Run local project diagnostics in Kitty." },
+        { "start_seconds": 80, "title": "CLI & Agent Tooling", "notes": "Run local project diagnostics in Witty." },
         { "start_seconds": 170, "title": "Zero Distraction Stage", "notes": "Keep focus with Presenter DND." }
       ]
     },

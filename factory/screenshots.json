@@ -15,7 +15,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["quickshell-bar", "kitty", "hornero-welcome"],
+      "open_apps": ["quickshell-bar", "witty", "hornero-welcome"],
       "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0", "window_settled"],
       "output_filename": "01-desktop-hero-night.png",
       "captions": {
@@ -40,7 +40,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["quickshell-bar", "kitty", "files"],
+      "open_apps": ["quickshell-bar", "witty", "files"],
       "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0", "theme_applied"],
       "output_filename": "02-desktop-hero-day.png",
       "captions": {
@@ -140,7 +140,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["kitty", "editor", "files"],
+      "open_apps": ["witty", "editor", "files"],
       "readiness_conditions": ["niri_outputs_ready", "dnd_enabled", "scale_1_0"],
       "output_filename": "06-niri-scrolling-tiling.png",
       "captions": {
@@ -165,16 +165,16 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["kitty"],
-      "readiness_conditions": ["kitty_prompt_idle", "doctor_output_rendered", "scale_1_0"],
+      "open_apps": ["witty"],
+      "readiness_conditions": ["witty_prompt_idle", "doctor_output_rendered", "scale_1_0"],
       "output_filename": "07-horneroctl-doctor-terminal.png",
       "captions": {
         "en": "Single-command health and compositor diagnostics via horneroctl doctor.",
         "es": "Diagnóstico de salud y compositor en un solo comando con horneroctl doctor."
       },
       "alt_text": {
-        "en": "Kitty terminal displaying passing horneroctl doctor checks.",
-        "es": "Terminal Kitty mostrando comprobaciones exitosas de horneroctl doctor."
+        "en": "Witty terminal displaying passing horneroctl doctor checks.",
+        "es": "Terminal Witty mostrando comprobaciones exitosas de horneroctl doctor."
       },
       "website_destination": "/docs/desktop/horneroctl/",
       "assert_exact_dimensions": true
@@ -190,7 +190,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["ardour", "pwvucontrol", "kitty"],
+      "open_apps": ["ardour", "pwvucontrol", "witty"],
       "readiness_conditions": ["pipewire_ready", "dnd_enabled", "scale_1_0"],
       "output_filename": "08-studio-audio-workstation.png",
       "captions": {
@@ -265,7 +265,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["files", "kitty"],
+      "open_apps": ["files", "witty"],
       "readiness_conditions": ["workspace_seeded", "dnd_enabled", "scale_1_0"],
       "output_filename": "11-file-manager-workspace.png",
       "captions": {
@@ -273,8 +273,8 @@
         "es": "Directorio Workspace preparado con proyecto de ejemplo y notas."
       },
       "alt_text": {
-        "en": "File manager viewing ~/Workspace alongside Kitty terminal.",
-        "es": "Gestor de archivos mostrando ~/Workspace junto a la terminal Kitty."
+        "en": "File manager viewing ~/Workspace alongside Witty terminal.",
+        "es": "Gestor de archivos mostrando ~/Workspace junto a la terminal Witty."
       },
       "website_destination": "/try",
       "assert_exact_dimensions": true
@@ -315,7 +315,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["kitty", "editor", "hornero-companion"],
+      "open_apps": ["witty", "editor", "hornero-companion"],
       "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
       "output_filename": "13-ai-native-workstation-split.png",
       "captions": {
@@ -440,7 +440,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["quickshell-bar", "kitty", "browser"],
+      "open_apps": ["quickshell-bar", "witty", "browser"],
       "readiness_conditions": ["niri_outputs_ready", "dnd_enabled", "scale_1_0"],
       "output_filename": "18-multimonitor-workspace-strip.png",
       "captions": {
@@ -465,7 +465,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["hornero-settings", "hornero-updater", "kitty"],
+      "open_apps": ["hornero-settings", "hornero-updater", "witty"],
       "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
       "output_filename": "19-hornero-apps-suite.png",
       "captions": {
@@ -515,7 +515,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["kitty"],
+      "open_apps": ["witty"],
       "readiness_conditions": ["dnd_enabled", "presenter_active", "scale_1_0"],
       "output_filename": "21-presenter-mode-clean-stage.png",
       "captions": {
@@ -540,7 +540,7 @@
       "width": 1920,
       "height": 1080,
       "scale": 1.0,
-      "open_apps": ["quickshell-bar", "hornero-welcome", "kitty"],
+      "open_apps": ["quickshell-bar", "hornero-welcome", "witty"],
       "readiness_conditions": ["quickshell_ipc_ready", "dnd_enabled", "scale_1_0"],
       "output_filename": "22-release-v0-2-0-summary.png",
       "captions": {

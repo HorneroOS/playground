@@ -1,6 +1,6 @@
 # HorneroOS Demo Project — Local Telemetry Summary
 
-This synthetic Python sample project is preloaded into the HorneroOS Playground and Demo Studio workspace for demonstrating Kitty terminal workflows, tiling layouts, and `horneroctl` status checks.
+This synthetic Python sample project is preloaded into the HorneroOS Playground and Demo Studio workspace for demonstrating Witty terminal workflows, tiling layouts, and `horneroctl` status checks.
 
 ## Run Locally
 
