@@ -20,6 +20,7 @@ dev = [
 
 [project.scripts]
 hornero-playground = "hornero_playground.server:main"
+hornero-check = "hornero_playground.checks:main"
 
 [tool.setuptools]
 package-dir = { "" = "browser/orchestrator" }
