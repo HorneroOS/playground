@@ -206,3 +206,71 @@ def test_hornero_presenter_dry_run(tmp_path: Path) -> None:
     )
     assert res.returncode == 0, res.stderr
     assert "[dry-run] qs ipc call notifs enableDnd" in res.stdout
+
+
+def test_demo_overlay_and_tour_preserve_witty_default_and_fallback(tmp_path: Path) -> None:
+    # 1. Demo overlay preserves Shell factory default terminal (Witty) without
+    # overriding general.apps.terminal and documents Witty in Workspace/README.md.
+    overlay = REPO_ROOT / "demo/apply-demo-overlay.sh"
+    target = tmp_path / "guest-root"
+    target.mkdir()
+    res = subprocess.run(
+        [str(overlay), "--target-root", str(target)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, res.stderr
+
+    shell_cfg = json.loads(
+        (target / "home/hornero/.config/hornero/shell.json").read_text(encoding="utf-8")
+    )
+    assert "apps" not in shell_cfg.get("general", {})
+    readme = (target / "home/hornero/Workspace/README.md").read_text(encoding="utf-8")
+    assert "Witty terminal" in readme
+
+    # 2. Terminal demo tour succeeds with witty available and falls back cleanly when absent.
+    tour = REPO_ROOT / "demo/fixtures/terminal-demos/hornero-tour.sh"
+    bin_with_witty = tmp_path / "bin-witty"
+    bin_with_witty.mkdir()
+    fake_witty = bin_with_witty / "witty"
+    fake_witty.write_text("#!/usr/bin/env bash\necho 'Witty 0.0.9'\n", encoding="utf-8")
+    fake_witty.chmod(fake_witty.stat().st_mode | stat.S_IEXEC)
+
+    env_witty = dict(os.environ)
+    env_witty["PATH"] = f"{bin_with_witty}:{env_witty.get('PATH', '')}"
+    env_witty["TERM_PROGRAM"] = "witty"
+    env_witty["TERM"] = "xterm-witty"
+    with_witty = subprocess.run(
+        [str(tour)], env=env_witty, capture_output=True, text=True, check=False
+    )
+    assert with_witty.returncode == 0, with_witty.stderr
+    assert "Terminal: witty (xterm-witty)" in with_witty.stdout
+    assert "Witty: available" in with_witty.stdout
+
+    # Fallback path without witty binary on PATH
+    import sys
+
+    bin_fallback = tmp_path / "bin-fallback"
+    bin_fallback.mkdir()
+    for tool in ("bash", "dirname", "uname"):
+        found = subprocess.run(
+            ["which", tool], capture_output=True, text=True, check=False
+        ).stdout.strip()
+        if found:
+            (bin_fallback / tool).symlink_to(found)
+    (bin_fallback / "python3").symlink_to(sys.executable)
+    env_fallback = dict(os.environ)
+    env_fallback["PATH"] = str(bin_fallback)
+    env_fallback["TERM_PROGRAM"] = "kitty"
+    env_fallback["TERM"] = "xterm-kitty"
+    without_witty = subprocess.run(
+        [str(bin_fallback / "bash"), str(tour)],
+        env=env_fallback,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert without_witty.returncode == 0, without_witty.stderr
+    assert "Terminal: kitty (xterm-kitty)" in without_witty.stdout
+    assert "Witty: fallback-terminal-mode" in without_witty.stdout
